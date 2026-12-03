@@ -908,6 +908,14 @@ const size=d=>cfg(d).n,limit=d=>cfg(d).max;
  let wcqMode="standard";
  try{if(sessionStorage.getItem("psy-wcq-result-mode")==="raw")wcqMode="raw"}catch(_){}
  const wcqRaw=()=>wcqMode==="raw";
+ let wcqInputMode="zero";
+ try{if(sessionStorage.getItem("psy-wcq-input-mode")==="one")wcqInputMode="one"}catch(_){}
+ const inputOffset=d=>d.id==="lazarus-wcq50"&&wcqInputMode==="one"?1:0;
+ const displayAnswer=(d,v)=>v===null||v===undefined||v===""?"":String(Number(v)+inputOffset(d));
+ const validInput=(d,v)=>/^[0-9]$/.test(String(v))&&Number(v)>=inputOffset(d)&&Number(v)<=limit(d)+inputOffset(d);
+ const decodeAnswer=(d,v)=>v===""?null:Number(v)-inputOffset(d);
+ const wcqInputControls=()=>'<div class="psy-wcq-input-switch" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0" role="group" aria-label="Формат ввода ответов"><span style="font-weight:600">Формат ввода:</span><button type="button" class="btn '+(wcqInputMode==="zero"?"primary":"")+'" data-wcq-input="zero" aria-pressed="'+(wcqInputMode==="zero")+'">0-3</button><button type="button" class="btn '+(wcqInputMode==="one"?"primary":"")+'" data-wcq-input="one" aria-pressed="'+(wcqInputMode==="one")+'">1-4</button></div>';
+ const entryOpts=d=>d.id==="lazarus-wcq50"&&inputOffset(d)===1?"1 – никогда · 2 – редко · 3 – иногда · 4 – часто":opts(d);
  function setWCQMode(mode){
   wcqMode=mode==="raw"?"raw":"standard";
   try{sessionStorage.setItem("psy-wcq-result-mode",wcqMode)}catch(_){}
@@ -1131,9 +1139,10 @@ function calculator(d,ctx){
  if(d.id==="eysenck-40")out+='<label class="psy-711-version">Редакция опросника<select id="school711Version">'+
  '<option value="interleaved" '+(r.eysenckVersion!=="block"?"selected":"")+'>Версия 2 – чередование шкал (твой бланк)</option>'+
  '<option value="block" '+(r.eysenckVersion==="block"?"selected":"")+'>Версия 1 – шкалы по блокам</option></select></label>';
- out+='<p class="psy-711-answer-key">'+esc(opts(d))+'</p><p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
+ if(d.id==="lazarus-wcq50")out+=wcqInputControls();
+ out+='<p class="psy-711-answer-key">'+esc(entryOpts(d))+'</p><p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
  '<div class="psy-mspss-grid psy-711-grid">'+items[d.id].map((question,i)=>{const v=answers[i],filled=v!==null&&v!==undefined&&v!==""&&/^[0-9]$/.test(String(v))&&Number(v)<=limit(d);return '<label class="psy-mspss-item '+(filled?"is-complete":"is-missing")+'"><span><b>'+(i+1)+'.</b> '+esc(topic(d,i,r))+'</span>'+
- '<input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-711-answer="'+i+'" data-cp-answer="'+i+'" class="psy-mspss-score-input psy-711-input" value="'+(filled?v:"")+'" placeholder="0-'+limit(d)+'" '+(locked?"disabled":"")+'></label>'}).join("")+'</div>';
+ '<input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-711-answer="'+i+'" data-cp-answer="'+i+'" class="psy-mspss-score-input psy-711-input" value="'+(filled?displayAnswer(d,v):"")+'" placeholder="'+inputOffset(d)+'-'+(limit(d)+inputOffset(d))+'" '+(locked?"disabled":"")+'></label>'}).join("")+'</div>';
  if(ctx.calcMode==="class"){
   const next=rows.findIndex((x,j)=>j>ctx.rowIndex&&x.attendance!=="absent");
   const nextIndex=next>=0?next:rows.findIndex((x,j)=>j<ctx.rowIndex&&x.attendance!=="absent");
@@ -1187,6 +1196,13 @@ function bind(d,ctx){
   if(root&&!root.dataset.wcqViewBound){
    root.dataset.wcqViewBound="1";
    root.addEventListener("click",e=>{
+    const format=e.target.closest?.("[data-wcq-input]");
+    if(format){
+     const mode=format.dataset.wcqInput==="one"?"one":"zero";
+     if(mode===wcqInputMode)return;
+     wcqInputMode=mode;try{sessionStorage.setItem("psy-wcq-input-mode",mode)}catch(_){}
+     ctx.onRender?.();return;
+    }
     const button=e.target.closest?.("[data-wcq-view]");if(!button)return;
     const next=button.dataset.wcqView==="raw"?"raw":"standard";if(next===wcqMode)return;
     setWCQMode(next);
@@ -1238,13 +1254,13 @@ function bind(d,ctx){
  });
  const fields=[...document.querySelectorAll("input[data-711-answer]")];
  const next=i=>{if(fields[i+1])fields[i+1].focus();else document.getElementById("school711Next")?.focus()};
- const set=(input,value)=>{if(!ready(d,r,ctx.rows,ctx.calcMode))return false;if(value!==""&&(!/^[0-9]$/.test(value)||+value>limit(d))){input.value=r.answers[+input.dataset["711Answer"]]??"";return false;}
-  const i=+input.dataset["711Answer"];r.answers[i]=value===""?null:+value;input.value=value;const card=input.closest(".psy-mspss-item");
+ const set=(input,value)=>{if(!ready(d,r,ctx.rows,ctx.calcMode))return false;if(value!==""&&!validInput(d,value)){input.value=displayAnswer(d,r.answers[+input.dataset["711Answer"]]);return false;}
+  const i=+input.dataset["711Answer"];r.answers[i]=decodeAnswer(d,value);input.value=value;const card=input.closest(".psy-mspss-item");
   card?.classList.toggle("is-complete",value!=="");card?.classList.toggle("is-missing",value==="");update();return true};
  fields.forEach((x,i)=>{x.addEventListener("input",()=>{const value=x.value.replace(/[^0-9]/g,"").slice(-1);if(set(x,value)&&value!=="")next(i)});
   x.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();next(i)}else if((e.key==="ArrowLeft"||e.key==="Backspace"&&!x.value)&&i>0){e.preventDefault();fields[i-1].focus()}});
   x.addEventListener("focus",()=>x.select());
-  x.addEventListener("paste",e=>{const v=e.clipboardData?.getData("text")?.replace(/[\s,;]/g,"")||"";if(!v||![...v].every(a=>+a<=limit(d)))return;e.preventDefault();[...v].forEach((a,j)=>{if(fields[i+j])set(fields[i+j],a)});fields[Math.min(fields.length-1,i+v.length)]?.focus()});
+  x.addEventListener("paste",e=>{const v=e.clipboardData?.getData("text")?.replace(/[\s,;]/g,"")||"";if(!v||![...v].every(a=>validInput(d,a))){if(d.id==="lazarus-wcq50")e.preventDefault();return;}e.preventDefault();[...v].forEach((a,j)=>{if(fields[i+j])set(fields[i+j],a)});fields[Math.min(fields.length-1,i+v.length)]?.focus()});
  });
  update();
 }
