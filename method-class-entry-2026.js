@@ -919,7 +919,7 @@ const size=d=>cfg(d).n,limit=d=>cfg(d).max;
  const displayAnswer=(d,v)=>v===null||v===undefined||v===""?"":String(Number(v)+inputOffset(d));
  const validInput=(d,v)=>/^[0-9]$/.test(String(v))&&Number(v)>=inputOffset(d)&&Number(v)<=limit(d)+inputOffset(d);
  const decodeAnswer=(d,v)=>v===""?null:Number(v)-inputOffset(d);
- const wcqInputControls=()=>'<span class="psy-wcq-input-switch" style="display:inline-flex!important;align-items:center;flex-wrap:wrap;gap:8px;margin:0 12px 8px 0;vertical-align:middle" role="group" aria-label="Формат ввода ответов"><span style="font-weight:600">Формат ввода:</span><button type="button" class="btn '+(wcqInputMode==="zero"?"primary":"")+'" data-wcq-input="zero" aria-pressed="'+(wcqInputMode==="zero")+'">0-3</button><button type="button" class="btn '+(wcqInputMode==="one"?"primary":"")+'" data-wcq-input="one" aria-pressed="'+(wcqInputMode==="one")+'">1-4</button></span>';
+ const wcqInputControls=()=>'<label class="psy-711-version" id="school711WCQInputControl">Формат ввода<select id="school711WCQInputMode" aria-label="Формат ввода ответов Лазаруса"><option value="zero" '+(wcqInputMode==="zero"?"selected":"")+'>0 – никогда · 1 – редко · 2 – иногда · 3 – часто</option><option value="one" '+(wcqInputMode==="one"?"selected":"")+'>1 – никогда · 2 – редко · 3 – иногда · 4 – часто</option></select></label>';
  const entryOpts=d=>d.id==="lazarus-wcq50"&&inputOffset(d)===1?"1 – никогда · 2 – редко · 3 – иногда · 4 – часто":opts(d);
  function setWCQMode(mode){
   wcqMode=mode==="raw"?"raw":"standard";
@@ -1144,7 +1144,7 @@ function calculator(d,ctx){
  if(d.id==="eysenck-40")out+='<label class="psy-711-version">Редакция опросника<select id="school711Version">'+
  '<option value="interleaved" '+(r.eysenckVersion!=="block"?"selected":"")+'>Версия 2 – чередование шкал (твой бланк)</option>'+
  '<option value="block" '+(r.eysenckVersion==="block"?"selected":"")+'>Версия 1 – шкалы по блокам</option></select></label>';
- out+='<p class="psy-711-answer-key">'+(d.id==="lazarus-wcq50"?wcqInputControls():"")+'<span class="psy-711-answer-key-text">'+esc(entryOpts(d))+'</span></p><p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
+ out+=(d.id==="lazarus-wcq50"?wcqInputControls():'<p class="psy-711-answer-key">'+esc(opts(d))+'</p>')+'<p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
  '<div class="psy-mspss-grid psy-711-grid">'+items[d.id].map((question,i)=>{const v=answers[i],filled=v!==null&&v!==undefined&&v!==""&&/^[0-9]$/.test(String(v))&&Number(v)<=limit(d);return '<label class="psy-mspss-item '+(filled?"is-complete":"is-missing")+'"><span><b>'+(i+1)+'.</b> '+esc(topic(d,i,r))+'</span>'+
  '<input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-711-answer="'+i+'" data-cp-answer="'+i+'" class="psy-mspss-score-input psy-711-input" value="'+(filled?displayAnswer(d,v):"")+'" placeholder="'+inputOffset(d)+'-'+(limit(d)+inputOffset(d))+'" '+(locked?"disabled":"")+'></label>'}).join("")+'</div>';
  if(ctx.calcMode==="class"){
@@ -1200,13 +1200,6 @@ function bind(d,ctx){
   if(root&&!root.dataset.wcqViewBound){
    root.dataset.wcqViewBound="1";
    root.addEventListener("click",e=>{
-    const format=e.target.closest?.("[data-wcq-input]");
-    if(format){
-     const mode=format.dataset.wcqInput==="one"?"one":"zero";
-     if(mode===wcqInputMode)return;
-     setWCQInputMode(mode);
-     ctx.onRender?.();return;
-    }
     const button=e.target.closest?.("[data-wcq-view]");if(!button)return;
     const next=button.dataset.wcqView==="raw"?"raw":"standard";if(next===wcqMode)return;
     setWCQMode(next);
@@ -1234,6 +1227,10 @@ function bind(d,ctx){
   if(ctx.calcMode==="class"&&initial&&ctx.onGenderAssigned){ctx.onGenderAssigned();return;}
   ctx.onRender?.();
  }));
+ document.getElementById("school711WCQInputMode")?.addEventListener("change",e=>{
+  if(d.id!=="lazarus-wcq50"||e.target.value===wcqInputMode)return;
+  setWCQInputMode(e.target.value);ctx.onRender?.();
+ });
  document.getElementById("school711RazKey")?.addEventListener("change",e=>{
   if(d.id!=="razuvaeva-osr29")return;
   const next=e.target.value==="method-six"?"method-six":"kmc-seven";

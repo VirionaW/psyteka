@@ -548,15 +548,15 @@ function setTab(name){
   setTab(tabNow);
  }));
  bindAnswerCopyControls();
- // Keep the WCQ input coding control attached to the visible answer legend.
+ // Ensure the same input-format select appears if another renderer left the old legend.
  if(name==="score"&&DETAILS[methodNow.name]?.id==="lazarus-wcq50"){
   const api=window.PSY_SCHOOL_711_UI,legend=body.querySelector(".psy-711-answer-key");
-  if(legend&&!legend.querySelector("[data-wcq-input]")&&typeof api?.wcqInputControls==="function"){
-   legend.insertAdjacentHTML("afterbegin",api.wcqInputControls());
-   legend.querySelectorAll("[data-wcq-input]").forEach(b=>b.addEventListener("click",event=>{
-    event.stopPropagation();
-    api.setWCQInputMode(b.dataset.wcqInput);setTab("score");
-   }));
+  if(legend&&!body.querySelector("#school711WCQInputMode")&&typeof api?.wcqInputControls==="function"){
+   legend.insertAdjacentHTML("beforebegin",api.wcqInputControls());
+   legend.remove();
+   body.querySelector("#school711WCQInputMode")?.addEventListener("change",event=>{
+    api.setWCQInputMode(event.target.value);setTab("score");
+   });
   }
  }
  if(!window.PSY_MATCH_MSPSS?.supports(DETAILS[methodNow.name]))window.PSY_CLASS_ENTRY_2026?.bind(DETAILS[methodNow.name],quickEntryContext);
