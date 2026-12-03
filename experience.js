@@ -548,17 +548,6 @@ function setTab(name){
   setTab(tabNow);
  }));
  bindAnswerCopyControls();
- // Ensure the same input-format select appears if another renderer left the old legend.
- if(name==="score"&&DETAILS[methodNow.name]?.id==="lazarus-wcq50"){
-  const api=window.PSY_SCHOOL_711_UI,legend=body.querySelector(".psy-711-answer-key");
-  if(legend&&!body.querySelector("#school711WCQInputMode")&&typeof api?.wcqInputControls==="function"){
-   legend.insertAdjacentHTML("beforebegin",api.wcqInputControls());
-   legend.remove();
-   body.querySelector("#school711WCQInputMode")?.addEventListener("change",event=>{
-    api.setWCQInputMode(event.target.value);setTab("score");
-   });
-  }
- }
  if(!window.PSY_MATCH_MSPSS?.supports(DETAILS[methodNow.name]))window.PSY_CLASS_ENTRY_2026?.bind(DETAILS[methodNow.name],quickEntryContext);
  bindBottomParticipantChooser();
  if(DETAILS[methodNow?.name]?.workflow==='semester2026')window.PSY_SEMESTER_2026.syncFooter(DETAILS[methodNow.name],rows,rowIndex);
@@ -963,6 +952,8 @@ function getScores(d,answers){
  return {raw,index:null,max:n*(d.options.length-1),caption:'Сырая сумма'};
 }
 function viewCalculator(m){
+ const wcq=DETAILS[m.name],wcqUI=window.PSY_SCHOOL_711_UI;
+ if(wcq?.id==="lazarus-wcq50"&&wcqUI?.calculator&&wcqUI?.mountWCQInputMode)return wcqUI.calculator(wcq,{rows,rowIndex,calcMode});
  if(DETAILS[m.name]?.workflow==='semester2026')return window.PSY_SEMESTER_2026.calculator(DETAILS[m.name],{rows,rowIndex,calcMode});
  if(DETAILS[m.name]?.workflow==='verifiedSix')return window.PSY_REQUESTED_SIX.calculator(DETAILS[m.name],{rows,rowIndex,calcMode});
  if(DETAILS[m.name]?.workflow==='specialToolkit')return window.PSY_SPECIAL_TOOLKIT.calculator(DETAILS[m.name]);
@@ -1081,7 +1072,9 @@ function bindControls(){
    if(!rows.length)rows.push({name:"",answers:[]});
    return first;
   };
-  window.PSY_MATCH_MSPSS.bind(d,{
+  const bindMatched=d.id==="lazarus-wcq50"&&window.PSY_SCHOOL_711_UI?.mountWCQInputMode&&window.PSY_SCHOOL_711_UI?.bind
+   ?window.PSY_SCHOOL_711_UI.bind:window.PSY_MATCH_MSPSS.bind;
+  bindMatched(d,{
    rows,rowIndex,calcMode,tab:tabNow,
    onRender:()=>setTab('score'),
    onSelect:i=>{rows.genderNote="";go(i);},

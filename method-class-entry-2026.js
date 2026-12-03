@@ -921,6 +921,33 @@ const size=d=>cfg(d).n,limit=d=>cfg(d).max;
  const decodeAnswer=(d,v)=>v===""?null:Number(v)-inputOffset(d);
  const wcqInputControls=()=>'<label class="psy-711-version" id="school711WCQInputControl">Формат ввода<select id="school711WCQInputMode" aria-label="Формат ввода ответов Лазаруса"><option value="zero" '+(wcqInputMode==="zero"?"selected":"")+'>0 – никогда · 1 – редко · 2 – иногда · 3 – часто</option><option value="one" '+(wcqInputMode==="one"?"selected":"")+'>1 – никогда · 2 – редко · 3 – иногда · 4 – часто</option></select></label>';
  const entryOpts=d=>d.id==="lazarus-wcq50"&&inputOffset(d)===1?"1 – никогда · 2 – редко · 3 – иногда · 4 – часто":opts(d);
+ // Mount the native selector in the actual WCQ entry area before binding answers.
+ // The selected coding is a UI preference, not part of any stored protocol.
+ function mountWCQInputMode(root){
+  if(!root)return null;
+  const entry=root.querySelector(".psy-711-lazarus-wcq50 .psy-mspss-entry");
+  if(!entry)return null;
+  let select=entry.querySelector("#school711WCQInputMode");
+  if(!select){
+   const label=document.createElement("label");
+   label.className="psy-711-version";label.id="school711WCQInputControl";
+   label.textContent="Формат ввода";
+   select=document.createElement("select");select.id="school711WCQInputMode";
+   select.setAttribute("aria-label","Формат ввода ответов Лазаруса");
+   [["zero","0 – никогда · 1 – редко · 2 – иногда · 3 – часто"],["one","1 – никогда · 2 – редко · 3 – иногда · 4 – часто"]].forEach(([value,text])=>{
+    const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);
+   });
+   label.append(select);
+   const anchor=entry.querySelector(".psy-711-answer-key,#school711Progress,.psy-711-grid");
+   if(anchor)anchor.before(label);else entry.prepend(label);
+   const old=entry.querySelector(".psy-711-answer-key");if(old)old.remove();
+  }
+  select.value=wcqInputMode;
+  const label=select.closest("label");
+  if(label){label.style.setProperty("display","grid","important");label.style.setProperty("visibility","visible","important");label.hidden=false;}
+  select.style.setProperty("display","block","important");select.style.setProperty("visibility","visible","important");select.hidden=false;
+  return select;
+ }
  function setWCQMode(mode){
   wcqMode=mode==="raw"?"raw":"standard";
   try{sessionStorage.setItem("psy-wcq-result-mode",wcqMode)}catch(_){}
@@ -1227,7 +1254,7 @@ function bind(d,ctx){
   if(ctx.calcMode==="class"&&initial&&ctx.onGenderAssigned){ctx.onGenderAssigned();return;}
   ctx.onRender?.();
  }));
- document.getElementById("school711WCQInputMode")?.addEventListener("change",e=>{
+ (d.id==="lazarus-wcq50"?mountWCQInputMode(document):null)?.addEventListener("change",e=>{
   if(d.id!=="lazarus-wcq50"||e.target.value===wcqInputMode)return;
   setWCQInputMode(e.target.value);ctx.onRender?.();
  });
@@ -1363,5 +1390,5 @@ m.calculator=(d,ctx)=>supports(d)?calculator(d,ctx):old.calculator(d,ctx);
 m.instruction=d=>supports(d)?guide(d):old.instruction(d);
 m.materials=d=>supports(d)?sheet(d):old.materials(d);
 m.printPage=(d,blank,combined)=>supports(d)?printable(d,combined?"combined":blank?"blank":"guide"):old.printPage(d,blank,combined);
-window.PSY_SCHOOL_711_UI={supports,scored,present,result,group,calculator,guide,sheet,printable,csv,report,getWCQMode:()=>wcqMode,setWCQMode,getWCQInputMode:()=>wcqInputMode,setWCQInputMode,wcqInputControls,entryOpts};
+window.PSY_SCHOOL_711_UI={supports,scored,present,result,group,calculator,guide,sheet,printable,csv,report,getWCQMode:()=>wcqMode,setWCQMode,getWCQInputMode:()=>wcqInputMode,setWCQInputMode,wcqInputControls,entryOpts,mountWCQInputMode,bind,wcqRelease:"20261203wcqdirect4"};
 })();
