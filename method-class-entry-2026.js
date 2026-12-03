@@ -910,11 +910,16 @@ const size=d=>cfg(d).n,limit=d=>cfg(d).max;
  const wcqRaw=()=>wcqMode==="raw";
  let wcqInputMode="zero";
  try{if(sessionStorage.getItem("psy-wcq-input-mode")==="one")wcqInputMode="one"}catch(_){}
+ function setWCQInputMode(mode){
+  wcqInputMode=mode==="one"?"one":"zero";
+  try{sessionStorage.setItem("psy-wcq-input-mode",wcqInputMode)}catch(_){}
+  return wcqInputMode;
+ }
  const inputOffset=d=>d.id==="lazarus-wcq50"&&wcqInputMode==="one"?1:0;
  const displayAnswer=(d,v)=>v===null||v===undefined||v===""?"":String(Number(v)+inputOffset(d));
  const validInput=(d,v)=>/^[0-9]$/.test(String(v))&&Number(v)>=inputOffset(d)&&Number(v)<=limit(d)+inputOffset(d);
  const decodeAnswer=(d,v)=>v===""?null:Number(v)-inputOffset(d);
- const wcqInputControls=()=>'<div class="psy-wcq-input-switch" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0" role="group" aria-label="Формат ввода ответов"><span style="font-weight:600">Формат ввода:</span><button type="button" class="btn '+(wcqInputMode==="zero"?"primary":"")+'" data-wcq-input="zero" aria-pressed="'+(wcqInputMode==="zero")+'">0-3</button><button type="button" class="btn '+(wcqInputMode==="one"?"primary":"")+'" data-wcq-input="one" aria-pressed="'+(wcqInputMode==="one")+'">1-4</button></div>';
+ const wcqInputControls=()=>'<span class="psy-wcq-input-switch" style="display:inline-flex!important;align-items:center;flex-wrap:wrap;gap:8px;margin:0 12px 8px 0;vertical-align:middle" role="group" aria-label="Формат ввода ответов"><span style="font-weight:600">Формат ввода:</span><button type="button" class="btn '+(wcqInputMode==="zero"?"primary":"")+'" data-wcq-input="zero" aria-pressed="'+(wcqInputMode==="zero")+'">0-3</button><button type="button" class="btn '+(wcqInputMode==="one"?"primary":"")+'" data-wcq-input="one" aria-pressed="'+(wcqInputMode==="one")+'">1-4</button></span>';
  const entryOpts=d=>d.id==="lazarus-wcq50"&&inputOffset(d)===1?"1 – никогда · 2 – редко · 3 – иногда · 4 – часто":opts(d);
  function setWCQMode(mode){
   wcqMode=mode==="raw"?"raw":"standard";
@@ -1139,8 +1144,7 @@ function calculator(d,ctx){
  if(d.id==="eysenck-40")out+='<label class="psy-711-version">Редакция опросника<select id="school711Version">'+
  '<option value="interleaved" '+(r.eysenckVersion!=="block"?"selected":"")+'>Версия 2 – чередование шкал (твой бланк)</option>'+
  '<option value="block" '+(r.eysenckVersion==="block"?"selected":"")+'>Версия 1 – шкалы по блокам</option></select></label>';
- if(d.id==="lazarus-wcq50")out+=wcqInputControls();
- out+='<p class="psy-711-answer-key">'+esc(entryOpts(d))+'</p><p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
+ out+='<p class="psy-711-answer-key">'+(d.id==="lazarus-wcq50"?wcqInputControls():"")+'<span class="psy-711-answer-key-text">'+esc(entryOpts(d))+'</span></p><p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
  '<div class="psy-mspss-grid psy-711-grid">'+items[d.id].map((question,i)=>{const v=answers[i],filled=v!==null&&v!==undefined&&v!==""&&/^[0-9]$/.test(String(v))&&Number(v)<=limit(d);return '<label class="psy-mspss-item '+(filled?"is-complete":"is-missing")+'"><span><b>'+(i+1)+'.</b> '+esc(topic(d,i,r))+'</span>'+
  '<input type="text" inputmode="numeric" maxlength="1" autocomplete="off" data-711-answer="'+i+'" data-cp-answer="'+i+'" class="psy-mspss-score-input psy-711-input" value="'+(filled?displayAnswer(d,v):"")+'" placeholder="'+inputOffset(d)+'-'+(limit(d)+inputOffset(d))+'" '+(locked?"disabled":"")+'></label>'}).join("")+'</div>';
  if(ctx.calcMode==="class"){
@@ -1200,7 +1204,7 @@ function bind(d,ctx){
     if(format){
      const mode=format.dataset.wcqInput==="one"?"one":"zero";
      if(mode===wcqInputMode)return;
-     wcqInputMode=mode;try{sessionStorage.setItem("psy-wcq-input-mode",mode)}catch(_){}
+     setWCQInputMode(mode);
      ctx.onRender?.();return;
     }
     const button=e.target.closest?.("[data-wcq-view]");if(!button)return;
@@ -1362,5 +1366,5 @@ m.calculator=(d,ctx)=>supports(d)?calculator(d,ctx):old.calculator(d,ctx);
 m.instruction=d=>supports(d)?guide(d):old.instruction(d);
 m.materials=d=>supports(d)?sheet(d):old.materials(d);
 m.printPage=(d,blank,combined)=>supports(d)?printable(d,combined?"combined":blank?"blank":"guide"):old.printPage(d,blank,combined);
-window.PSY_SCHOOL_711_UI={supports,scored,present,result,group,calculator,guide,sheet,printable,csv,report,getWCQMode:()=>wcqMode,setWCQMode};
+window.PSY_SCHOOL_711_UI={supports,scored,present,result,group,calculator,guide,sheet,printable,csv,report,getWCQMode:()=>wcqMode,setWCQMode,getWCQInputMode:()=>wcqInputMode,setWCQInputMode,wcqInputControls,entryOpts};
 })();
