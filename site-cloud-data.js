@@ -3,6 +3,41 @@
 (function(){
  const identity=window.PSY_IDENTITY;
  let user=null,client=null,queue=Promise.resolve(),loading=true,dirtyPending=false;
+ // Pin the account that opened this tab; do not transfer unsaved pupil data
+ // to another account. The server still verifies identity and RLS.
+ let originalAccountId=null,accountCheck=null;
+ const sessionAtOpen=Promise.resolve().then(async()=>{
+  const auth=identity?.client?.auth;if(!auth)return;
+  const {data,error}=await auth.getSession();
+  if(!error)originalAccountId=data?.session?.user?.id||null;
+ }).catch(()=>{});
+ async function requireAssessmentAccount(){
+  await ready;
+  if(accountCheck)return accountCheck;
+  accountCheck=(async()=>{
+   client=identity?.client||client;
+   if(!client)throw Error("Сервис авторизации не загрузился. Не закрывайте вкладку с ответами.");
+   await sessionAtOpen;
+   const expected=user?.id||identity?.user?.id||originalAccountId;
+   const {data,error}=await client.auth.getSession();
+   if(error)throw Error("Не удалось проверить сессию: "+String(error.message||"ошибка подключения"));
+   const currentId=data?.session?.user?.id;
+   if(!currentId)throw Error("Не удалось подтвердить сессию. Проверьте профиль в новой вкладке, не закрывая ответы.");
+   if(!expected||expected!==currentId)throw Error("Исходный аккаунт вкладки не подтвержден или изменился. Сохранение остановлено для защиты данных.");
+   if(!user){
+    const checked=await client.auth.getUser();
+    if(checked.error)throw Error("Не удалось подтвердить аккаунт: "+String(checked.error.message||"ошибка подключения"));
+    const verified=checked.data?.user;
+    if(!verified||verified.is_anonymous||verified.id!==expected)throw Error("Не удалось подтвердить исходный аккаунт.");
+    const policy=window.PSY_AUTH_PROTECTION;
+    if(policy&&!(await policy.keepSession(client,verified)))throw Error("Срок действия сессии закончился.");
+    if(policy&&await policy.secondFactorNeeded(client))throw Error("Требуется подтверждение второго фактора в профиле.");
+    user=verified;
+   }
+   return user;
+  })();
+  try{return await accountCheck}finally{accountCheck=null;}
+ }
  const blank=()=>({favorites:[],folders:[]});
  const key=()=>user?"psy-collections-v1:"+user.id:null;
  const pendingKey=()=>user?"psy-collections-pending-v1:"+user.id:null;
@@ -120,8 +155,7 @@
    ...(scoreArchive?{scoreArchive}:{}),...(sociometryVariants?{sociometryVariants}:{})};
  }
  async function saveAssessment({id=null,title,methodName,snapshot}){
-  await ready;
-  if(!user||!client)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   title=String(title||"").trim().slice(0,120);methodName=String(methodName||"").trim().slice(0,220);
   if(!title||!methodName)throw Error("Укажите название обследования");
   const checked=validSnapshot(snapshot);
@@ -137,7 +171,7 @@
   return data;
  }
  async function listAssessments(options){
-  await ready;if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   const methodName=typeof options?.methodName==="string"?options.methodName.trim().slice(0,220):"";
   let q=client.from("psy_saved_assessments")
    .select(methodName?"id,title,method_name,updated_at,created_at,snapshot":"id,title,method_name,updated_at,created_at")
@@ -150,39 +184,59 @@
    updated_at:x.updated_at,created_at:x.created_at,calcMode:x.snapshot?.calcMode==="class"?"class":"one"})):data||[];
  }
  async function getAssessment(id){
-  await ready;if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id)))throw Error("Неверный идентификатор");
   const {data,error}=await client.from("psy_saved_assessments").select("id,title,method_name,snapshot").eq("user_id",user.id).eq("id",id).single();
   if(error)throw error;return {...data,snapshot:validSnapshot(data.snapshot)};
  }
  async function deleteAssessment(id){
-  await ready;if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   const {error}=await client.from("psy_saved_assessments").delete().eq("user_id",user.id).eq("id",id);
   if(error)throw error;
+ }
+ function assertDraftRoster(previous,next){
+  const key=r=>String(r?.name||"").trim().toLocaleLowerCase("ru");
+  const count=r=>(r?.answers||[]).filter(v=>v!==null&&v!==undefined&&v!=="").length;
+  const remaining=(next.rows||[]).slice();
+  for(const person of previous?.rows||[]){
+   const name=key(person);if(!name&&!count(person))continue;
+   const index=remaining.findIndex(r=>key(r)===name);
+   if(index<0)throw Error("В облачном черновике другой список участников. Сохраните текущий класс отдельным результатом в профиль. Старый черновик не перезаписан.");
+   const candidate=remaining.splice(index,1)[0];
+   if(count(candidate)<count(person))throw Error("В облачном черновике больше заполненных ответов. Автоперезапись остановлена; сохраните текущие данные отдельно.");
+  }
  }
  // Drafts are independent of manually saved assessments. Autosave cannot
  // overwrite or delete a named result, even if the method changes later.
  async function upsertDraft({methodName,snapshot}){
-  await ready;
-  if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   methodName=String(methodName||"").trim().slice(0,220);
   if(!methodName)throw Error("Не выбрана методика");
   const safe=validSnapshot(snapshot);
-  const {error}=await client.from("psy_assessment_drafts").upsert({
-   user_id:user.id,method_name:methodName,calc_mode:safe.calcMode,
-   snapshot:safe,updated_at:new Date().toISOString()
-  },{onConflict:"user_id,method_name,calc_mode"});
-  if(error)throw error;
+  const owner=user.id,mode=safe.calcMode,table=()=>client.from("psy_assessment_drafts");
+  const prior=await table().select("snapshot,updated_at").eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode).maybeSingle();
+  if(prior.error)throw prior.error;
+  if(prior.data&&mode==="class")assertDraftRoster(prior.data.snapshot,safe);
+  const updated_at=new Date().toISOString();
+  if(prior.data){
+   const write=await table().update({snapshot:safe,updated_at}).eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode)
+    .eq("updated_at",prior.data.updated_at).select("updated_at").maybeSingle();
+   if(write.error)throw write.error;
+   if(!write.data)throw Error("Черновик изменился в другой вкладке. Автоматическая перезапись остановлена.");
+  }else{
+   const write=await table().insert({user_id:owner,method_name:methodName,calc_mode:mode,snapshot:safe,updated_at});
+   if(write.error)throw write.error;
+  }
  }
  async function listDrafts(){
-  await ready;if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   const {data,error}=await client.from("psy_assessment_drafts")
    .select("method_name,calc_mode,updated_at").eq("user_id",user.id)
    .order("updated_at",{ascending:false}).limit(250);
   if(error)throw error;return data||[];
  }
  async function getDraft(methodName,mode){
-  await ready;if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   if(!["one","class"].includes(mode))throw Error("Неверный режим");
   const {data,error}=await client.from("psy_assessment_drafts")
    .select("method_name,calc_mode,snapshot,updated_at").eq("user_id",user.id)
@@ -190,12 +244,12 @@
   if(error)throw error;return data?{...data,snapshot:validSnapshot(data.snapshot)}:null;
  }
  async function deleteDraft(methodName,mode){
-  await ready;if(!client||!user)throw Error("Войдите в аккаунт");
+  await requireAssessmentAccount();
   if(!["one","class"].includes(mode))throw Error("Неверный режим");
   const {error}=await client.from("psy_assessment_drafts").delete()
    .eq("user_id",user.id).eq("method_name",String(methodName||"")).eq("calc_mode",mode);
   if(error)throw error;
  }
  window.PSY_CLOUD={ready,saveCollections,saveAssessment,listAssessments,getAssessment,deleteAssessment,
-  upsertDraft,listDrafts,getDraft,deleteDraft,readCollections:readLocal,isReady:()=>!loading};
+  upsertDraft,listDrafts,getDraft,deleteDraft,readCollections:readLocal,isReady:()=>!loading,getAccountId:()=>user?.id||identity?.user?.id||originalAccountId||null};
 })();

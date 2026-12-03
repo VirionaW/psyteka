@@ -4,7 +4,9 @@
 (function(){
  const modal=document.getElementById("modal");
  if(!modal)return;
- const queue=new Map(),saved=new Map(),prompted=new Set();
+ const queue=new Map(),saved=new Map(),prompted=new Set(),retained=new Map();
+ // Emergency copies are kept only in the open tab, not persistent localStorage.
+ const owner=()=>window.PSY_CLOUD?.getAccountId?.()||window.PSY_IDENTITY?.user?.id||null;
  let timer=null,checking=null;
  const bridge=()=>window.PSY_DRAFT_BRIDGE;
  const state=()=>window.PSY_PROCESSING_NOTEBOOK?.getState?.();
@@ -32,6 +34,47 @@
   value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
  const equalRows=(a,b)=>JSON.stringify(canonical({rows:a?.rows||[],sociometryVariants:a?.sociometryVariants||null}))===
   JSON.stringify(canonical({rows:b?.rows||[],sociometryVariants:b?.sociometryVariants||null}));
+ const rosterKey=d=>keyOf(d)+"::"+JSON.stringify((d.snapshot.rows||[]).map(r=>String(r?.name||"").trim().toLocaleLowerCase("ru")).sort());
+ const answerCount=s=>(s?.rows||[]).reduce((n,r)=>n+(r.answers||[]).filter(v=>v!==null&&v!==undefined&&v!=="").length,0);
+ function hold(d){
+  if(!d||!filled(d.snapshot))return;
+  const id=rosterKey(d),old=retained.get(id);
+  if(old&&old.owner&&old.owner!==owner())return;
+  if(old&&answerCount(old.draft.snapshot)>answerCount(d.snapshot))return;
+  retained.set(id,{draft:JSON.parse(JSON.stringify(d)),owner:owner()||old?.owner||null,at:Date.now()});
+ }
+ function release(d){
+  const k=rosterKey(d),old=retained.get(k);
+  if(old&&equalRows(old.draft.snapshot,d.snapshot))retained.delete(k);
+ }
+ function localRecovery(){
+  const s=state(),current=bridge()?.get?.()?.snapshot,account=owner();
+  return [...retained.values()].filter(x=>x.draft.methodName===s?.methodName&&x.draft.snapshot.calcMode===s?.mode&&(!x.owner||x.owner===account)&&!equalRows(current,x.draft.snapshot)).sort((a,b)=>b.at-a.at);
+ }
+ function refreshLocalRecovery(){
+  let b=modal.querySelector("#psyDraftLocalRecover");
+  if(!b){
+   b=document.createElement("button");b.type="button";b.id="psyDraftLocalRecover";b.textContent="Вернуть данные из этой вкладки";b.className="btn";
+   b.onclick=()=>{
+    const options=localRecovery();if(!options.length)return;
+    const dialog=document.createElement("dialog");dialog.className="psy-save-assessment-dialog";
+    const note=document.createElement("p");note.textContent="Выберите копию по времени и числу ответов. Текущие данные останутся в памяти вкладки.";dialog.append(note);
+    options.forEach(x=>{
+     const choose=document.createElement("button");choose.type="button";choose.className="btn";
+     choose.textContent=new Date(x.at).toLocaleTimeString("ru-RU")+" · "+(x.draft.snapshot.rows||[]).length+" участников · "+answerCount(x.draft.snapshot)+" ответов";
+     choose.onclick=()=>{
+      if(!localRecovery().includes(x))return;
+      hold(take());if(bridge()?.restore?.(x.draft))status("Данные из вкладки восстановлены. Проверьте класс и сохраните отдельно в профиль.",true);
+      dialog.close();refreshLocalRecovery();
+     };dialog.append(choose);
+    });
+    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Отмена";cancel.onclick=()=>dialog.close();dialog.append(cancel);
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+   };
+   (modal.querySelector("#modalAuthor")||modal.querySelector(".modalhead"))?.append(b);
+  }
+  b.style.display=isEditable()&&localRecovery().length?"":"none";
+ }
  function recoveryControl(){
   let button=modal.querySelector("#psyDraftRecover");
   if(!button){
@@ -49,10 +92,12 @@
      if(equalRows(current,draft.snapshot)){
       status("Черновик уже открыт. Все ответы совпадают с облачной копией.",false);return;
      }
-     const title=s.assessmentId?"Сейчас открыт ранее сохранённый результат.":"В текущем окне могут быть несохранённые изменения.";
-     if(!confirm(title+"\n\nОткрыть облачный черновик? Текущие данные на экране будут заменены. "+
-      "Сохранённое обследование в профиле при этом НЕ удалится и НЕ изменится."))return;
+     const now=state();
+     if(!now?.visible||now.methodName!==s.methodName||now.mode!==s.mode||now.assessmentId!==s.assessmentId)return;
+     if(!confirm("Открыть облачный черновик? Участников: "+(draft.snapshot.rows?.length||0)+", заполненных ответов: "+answerCount(draft.snapshot)+". Проверьте класс. Текущие данные останутся в памяти этой вкладки."))return;
+     hold(take());
      if(bridge()?.restore?.({methodName:s.methodName,snapshot:draft.snapshot})){
+      refreshLocalRecovery();
       saved.set(keyOf({methodName:s.methodName,snapshot:draft.snapshot}),JSON.stringify(draft.snapshot));
       status("Облачный черновик открыт. Проверьте ответы и сохраните результат в профиль.",false);
      }
@@ -67,6 +112,7 @@
   const s=state(),cloud=window.PSY_CLOUD;
   const btn=recoveryControl();
   btn.style.display="none";
+  refreshLocalRecovery();
   if(!isEditable()||!cloud?.getDraft)return;
   const key=s.methodName+"::"+s.mode;
   if(checking===key)return;
@@ -91,6 +137,7 @@
   if(!draft||!cloud?.upsertDraft)return;
   const key=keyOf(draft),raw=JSON.stringify(draft.snapshot);
   if(saved.get(key)===raw)return;
+  hold(draft);
   const next=(queue.get(key)||Promise.resolve()).catch(()=>{}).then(async()=>{
    await cloud.upsertDraft(draft);
    // Round-trip verification: do not claim that data are saved if reading them
@@ -100,13 +147,15 @@
     if(!check||!equalRows(check.snapshot,draft.snapshot))throw Error("Контрольная проверка данных в облаке не прошла");
    }
    saved.set(key,raw);
+   release(draft);refreshLocalRecovery();
    if(state()?.methodName===draft.methodName&&state()?.mode===draft.snapshot.calcMode){
     status("Черновик сохранён в профиле и проверен · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),false);
    }
    window.dispatchEvent(new Event("psy-draft-saved"));
   }).catch(e=>{
    if(state()?.methodName===draft.methodName)
-    status("Черновик НЕ подтверждён в облаке: "+String(e?.message||"ошибка")+". Сохраните результат вручную.",true);
+    status("Черновик НЕ подтвержден в облаке: "+String(e?.message||"ошибка")+". Не закрывайте вкладку. Повторите сохранение в профиль.",true);
+   refreshLocalRecovery();
   });
   queue.set(key,next);
  }
@@ -129,9 +178,9 @@
   if(prompted.has(key))return;prompted.add(key);
   try{
    const draft=await cloud.getDraft(s.methodName,mode);
-   if(!draft||state()?.methodName!==s.methodName||state()?.assessmentId)return;
+   if(!draft||!isEditable()||state()?.methodName!==s.methodName||state()?.mode!==s.mode||state()?.assessmentId)return;
    if(filled(bridge()?.get?.()?.snapshot))return;
-   if(forced||confirm("Восстановить автосохранённый черновик из профиля?")){
+   if(confirm("Восстановить облачный черновик? Участников: "+(draft.snapshot.rows?.length||0)+", ответов: "+answerCount(draft.snapshot)+". Проверьте класс.")){
     if(bridge()?.restore?.({methodName:s.methodName,snapshot:draft.snapshot})){
      saved.set(key,JSON.stringify(draft.snapshot));
      status("Черновик восстановлен из профиля.",false);
@@ -151,7 +200,13 @@
   }else schedule();
  });
  window.addEventListener("psy-assessment-saved",()=>{
-  status("Результат сохранён в профиле, ответы проверены чтением из облака.",false);
+  const current=take();if(current)release(current);
+  refreshLocalRecovery();
+  status("Результат сохранен в профиле, ответы проверены чтением из облака.",false);
+ });
+ window.addEventListener("beforeunload",event=>{
+  if(!retained.size)return;
+  event.preventDefault();event.returnValue="";
  });
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush()});
  window.addEventListener("pagehide",flush);
