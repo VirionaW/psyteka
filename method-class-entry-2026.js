@@ -1376,7 +1376,8 @@ function report(d,rows,mode,index){
  }
  const directory=join(central),end=new Uint8Array(22);u32(end,0,0x06054b50);u16(end,8,central.length);u16(end,10,central.length);u32(end,12,directory.length);u32(end,16,offset);
  const archive=join([...local,directory,end]),url=URL.createObjectURL(new Blob([archive],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}));
- const a=document.createElement("a");a.href=url;a.download=mode==="analysis"?"Metolaria_"+d.id+"_analiticheskaya_spravka.docx":"Metolaria_"+d.id+(mode==="class"?"_class":"_participant")+"_results.docx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
+ const baseName=mode==="analysis"?"Metolaria_"+d.id+"_analiticheskaya_spravka.docx":"Metolaria_"+d.id+(mode==="class"?"_class":"_participant")+"_results.docx";
+ const a=document.createElement("a");a.href=url;a.download=window.PSY_REPORT_FILENAME?window.PSY_REPORT_FILENAME(baseName,mode):baseName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
 }
 const old={supports:base.supports,scoring:base.scoring,done:base.done,bind:base.bind,group:base.group,report:base.report,csv:base.csv,calculator:m.calculator,instruction:m.instruction,materials:m.materials,printPage:m.printPage};
 base.supports=d=>supports(d)||old.supports(d);
