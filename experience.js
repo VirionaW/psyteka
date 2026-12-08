@@ -382,12 +382,57 @@ function bindAnswerCopyControls(){
  if(actions){const next=actions.querySelector("#cpNext");if(next)actions.insertBefore(box,next);else actions.append(box);}
  else entry.querySelector(".psy-cp-grid")?.insertAdjacentElement("afterend",box);
 }
+/* Sociometry has its own question containers, followed by long class reports.
+   Put navigation before those reports, reusing the actual variant's roster and
+   selection handler rather than copying or modifying any assessment data. */
+function bindSociometryBottomChooser(body){
+ const top=body.querySelector("#psySocPerson,#psyBullyPerson,#psyVikaPerson,#psyB5Person,#psyThreePerson");
+ if(!top||!top.options.length)return;
+ // The three-question form already provides this exact navigation.
+ if(body.querySelector("#psyThreeBottom,#psySocBottomPerson"))return;
+ const existing=body.querySelector(".psy-universal-bottom-nav");
+ if(existing)existing.remove();
+ const box=document.createElement("nav");box.className="psy-universal-bottom-nav";
+ box.setAttribute("aria-label","Переключение учеников после ответов");
+ const label=document.createElement("label");label.textContent="Выбрать ученика";
+ const select=top.cloneNode(true);select.id="psySocBottomPerson";
+ select.removeAttribute("name");select.setAttribute("aria-label","Выбрать ученика после ответов");
+ select.value=top.value;label.append(select);box.append(label);
+ const absenceField={psySocPerson:"socioAbsent",psyBullyPerson:"bullyAbsent",psyVikaPerson:"socioVikaAbsent",psyB5Person:"bullyFiveAbsent",psyThreePerson:"socioThreeAbsent"}[top.id];
+ const eligible=Array.from(top.options).map(o=>Number(o.value)).filter(i=>Number.isInteger(i)&&rows[i]?.name?.trim()&&!rows[i][absenceField]);
+ const nextIndex=eligible.find(i=>i>rowIndex);
+ const candidate=nextIndex===undefined?eligible.find(i=>i!==rowIndex):nextIndex;
+ const choose=value=>{
+  const i=Number(value);if(!Number.isInteger(i)||i<0||i>=rows.length||i===rowIndex)return;
+  // The original selector handles all variant-specific selection state.
+  const method=methodNow,variant=socioActive;
+  top.value=String(i);top.dispatchEvent(new Event("change",{bubbles:true}));
+  requestAnimationFrame(()=>{
+   if(methodNow!==method||socioActive!==variant||rowIndex!==i||tabNow!=="score")return;
+   const field=body.querySelector(".psy-socio-questions input:not(:disabled),.psy-socio-questions select:not(:disabled),.psy-bully-questions input:not(:disabled),.psy-b5-questions input:not(:disabled)");
+   const target=field||body.querySelector("#psySocBottomPerson");
+   if(target){target.scrollIntoView({block:"center"});target.focus({preventScroll:true});}
+  });
+ };
+ select.addEventListener("change",()=>choose(select.value));
+ const next=document.createElement("button");next.type="button";next.className="btn primary";next.textContent="Следующий ученик";
+ next.disabled=candidate===undefined;next.addEventListener("click",()=>{if(candidate!==undefined)choose(candidate);});box.append(next);
+ // The SNA questionnaire ends with an optional free-text answer.
+ const end=body.querySelector(".psy-b5-open")||body.querySelector(".psy-socio-questions,.psy-bully-questions,.psy-b5-questions");
+ if(end){end.insertAdjacentElement("afterend",box);return;}
+ const report=body.querySelector(".psy-socio-results,.psy-bully-report,.psy-b5-results");
+ if(report){report.insertAdjacentElement("beforebegin",box);return;}
+ const blank=body.querySelector(".psy-socio-absent-panel,.psy-bully-empty");
+ if(blank)blank.insertAdjacentElement("afterend",box);else body.append(box);
+}
 /* Shared bottom class chooser for methods without their own Phillips-style selector.
    Uses the existing rows, never copies or resets the chosen child's answers. */
 function bindBottomParticipantChooser(){
  if(tabNow!=="score"||calcMode!=="class"||!rows.length)return;
  const body=document.getElementById("modalBody");
- if(!body||body.querySelector("#cpBottomPerson,#school711BottomPerson,#phBottomPerson,.psy-ph-bottom-nav select,.psy-universal-bottom-nav"))return;
+ if(!body)return;
+ if(isSocioMethod()){bindSociometryBottomChooser(body);return;}
+ if(body.querySelector("#cpBottomPerson,#school711BottomPerson,#phBottomPerson,.psy-ph-bottom-nav select,.psy-universal-bottom-nav"))return;
  const box=document.createElement("nav");
  box.className="psy-universal-bottom-nav";
  box.setAttribute("aria-label","Переключение участников после заполнения");
