@@ -40,5 +40,5 @@
   host.prepend(bar);
  }
  window.addEventListener("psy-processing-view-change",mount);
- window.PSY_PUPIL_PICKER={mount};
+ window.PSY_PUPIL_PICKER={mount,open:pick};
 })();
