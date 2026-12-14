@@ -767,6 +767,7 @@ function viewInstruction(m){
  if(d?.workflow==='luria10x5')return window.PSY_LURIA.instruction(d);
  if(d?.workflow==='familySocio110')return window.PSY_FAMILY_SOCIO.instruction(d);
  if(d?.workflow==='schulte5')return window.PSY_SCHULTE.instruction(d);
+ if(d?.workflow==='treeChoices21')return window.PSY_TREE_CHOICES.instruction(d);
  if(d?.workflow==='ladder7')return window.PSY_LADDER.instruction(d);
  if(d?.workflow==='dembo7')return window.PSY_DEMBO.instruction(d);
  if(d?.workflow==='elkonin4')return window.PSY_ELKONIN.instruction(d);
@@ -851,6 +852,7 @@ function materials(m,blank){
  if(d?.workflow==='schulte5')return window.PSY_SCHULTE.materials(d);
  if(!d)return '<p>Полный материал доступен только у правообладателя.</p>';
  if(d.special)return window.PSY_BATCH02.materials(d,blank);
+ if(d.workflow==='treeChoices21')return window.PSY_TREE_CHOICES.materials(d);
  if(d.workflow==='ladder7')return window.PSY_LADDER.materials(d);
  if(d.workflow==='dembo7')return window.PSY_DEMBO.materials(d);
  if(d.workflow==='elkonin4')return window.PSY_ELKONIN.materials(d);
@@ -898,7 +900,7 @@ function viewMaterials(m){
  if(DETAILS[m.name]?.workflow==='independentLiving12')return window.PSY_INDEPENDENT_LIVING.materials(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='motivationInterview')return window.PSY_MOTIVATION_INTERVIEW.materials(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='schoolAdaptObserve')return window.PSY_SCHOOL_ADAPT.materials(DETAILS[m.name]);
- const d=DETAILS[m.name];if(d?.workflow==='objectClass16')return window.PSY_OBJECT_CLASSIFY.materials(d);if(d?.workflow==='schoolDrawingL')return window.PSY_SCHOOL_DRAWING.materials(d);if(d?.workflow==='cormanFamily')return window.PSY_CORMAN.materials(d);if(d?.workflow==='kfdBurns72')return window.PSY_KFD.materials(d);if(d?.workflow==='luria10x5')return window.PSY_LURIA.materials(d);if(d?.workflow==='familySocio110')return window.PSY_FAMILY_SOCIO.materials(d);if(d?.workflow==='schulte5')return window.PSY_SCHULTE.materials(d);if(d?.workflow==='ladder7')return window.PSY_LADDER.materials(d);
+ const d=DETAILS[m.name];if(d?.workflow==='objectClass16')return window.PSY_OBJECT_CLASSIFY.materials(d);if(d?.workflow==='schoolDrawingL')return window.PSY_SCHOOL_DRAWING.materials(d);if(d?.workflow==='cormanFamily')return window.PSY_CORMAN.materials(d);if(d?.workflow==='kfdBurns72')return window.PSY_KFD.materials(d);if(d?.workflow==='luria10x5')return window.PSY_LURIA.materials(d);if(d?.workflow==='familySocio110')return window.PSY_FAMILY_SOCIO.materials(d);if(d?.workflow==='schulte5')return window.PSY_SCHULTE.materials(d);if(d?.workflow==='treeChoices21')return window.PSY_TREE_CHOICES.materials(d);if(d?.workflow==='ladder7')return window.PSY_LADDER.materials(d);
  if(d?.workflow==='dembo7')return window.PSY_DEMBO.materials(d);
  if(d?.workflow==='elkonin4')return window.PSY_ELKONIN.materials(d);
  if(d?.workflow==='storycards')return window.PSY_STORYCARDS.materials(d);
@@ -933,6 +935,7 @@ function viewProcessing(m){
  if(DETAILS[m.name]?.workflow==='motivationInterview')return window.PSY_MOTIVATION_INTERVIEW.processing(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='schoolAdaptObserve')return window.PSY_SCHOOL_ADAPT.processing(DETAILS[m.name]);
  const d=DETAILS[m.name];if(d?.workflow==='objectClass16')return window.PSY_OBJECT_CLASSIFY.processing(d);if(d?.workflow==='schoolDrawingL')return window.PSY_SCHOOL_DRAWING.processing(d);if(d?.workflow==='cormanFamily')return window.PSY_CORMAN.processing(d);if(d?.workflow==='kfdBurns72')return window.PSY_KFD.processing(d);if(d?.workflow==='luria10x5')return window.PSY_LURIA.processing(d);if(d?.workflow==='familySocio110')return window.PSY_FAMILY_SOCIO.processing(d);if(d?.workflow==='schulte5')return window.PSY_SCHULTE.processing(d);if(!d)return '<div class="notice">Подтвержденный ключ и обработка выбранной версии пока не добавлены. Диагностические результаты здесь не рассчитываются.</div>';
+ if(d.workflow==='treeChoices21')return window.PSY_TREE_CHOICES.processing(d);
  if(d.workflow==='ladder7')return window.PSY_LADDER.processing(d);
  if(d.workflow==='dembo7')return window.PSY_DEMBO.processing(d);
  if(d.workflow==='elkonin4')return window.PSY_ELKONIN.processing(d);
@@ -965,6 +968,7 @@ function getScores(d,answers){
  if(d?.workflow==='luria10x5')return window.PSY_LURIA.score(d,answers);
  if(d?.workflow==='familySocio110')return window.PSY_FAMILY_SOCIO.score(d,answers);
  if(d?.workflow==='schulte5')return window.PSY_SCHULTE.score(d,answers);
+ if(d?.workflow==='treeChoices21')return window.PSY_TREE_CHOICES.score(answers);
  if(d.workflow==='ladder7')return window.PSY_LADDER.scan(answers);
  if(d.workflow==='dembo7')return window.PSY_DEMBO.score(d,answers);
  if(d.workflow==='elkonin4')return window.PSY_ELKONIN.score(answers);
@@ -1023,6 +1027,7 @@ function viewCalculator(m){
  if(d?.workflow==='luria10x5')return window.PSY_LURIA.calculator(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='familySocio110')return window.PSY_FAMILY_SOCIO.calculator(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='schulte5')return window.PSY_SCHULTE.calculator(d,{rows,rowIndex,calcMode});
+ if(d?.workflow==='treeChoices21')return window.PSY_TREE_CHOICES.calculator(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='ladder7')return window.PSY_LADDER.calculator(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='dembo7')return window.PSY_DEMBO.calculator(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='elkonin4')return window.PSY_ELKONIN.calculator(d,{rows,rowIndex,calcMode});
@@ -1215,6 +1220,7 @@ function bindControls(){
    onDeleteAll:()=>{rows.splice(0,rows.length,{name:'',answers:[]});rowIndex=0;modeIndices.class=0;setTab('score');},
    onNext:()=>{if(rowIndex>=rows.length-1)return;rowIndex++;modeIndices.class=rowIndex;setTab('score');}
   });
+ if(d?.workflow==='treeChoices21')window.PSY_TREE_CHOICES.bind(d,{rows,rowIndex,calcMode,onSave:saveCurrentAssessment});
  if(d?.workflow==='ladder7')window.PSY_LADDER.bind(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='dembo7')window.PSY_DEMBO.bind(d,{rows,rowIndex,calcMode});
  if(d?.workflow==='elkonin4')window.PSY_ELKONIN.bind(d,{rows,rowIndex,calcMode});
