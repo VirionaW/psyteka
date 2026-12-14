@@ -1,0 +1,194 @@
+"use strict";
+/* Combined examination: only the layout lives here. Answers and calculations
+   remain in their original method sessions and private cloud drafts. */
+(function(){
+ const modal=document.getElementById("modal");if(!modal)return;
+ const api=()=>window.PSY_MULTI_METHOD_BRIDGE,cloud=()=>window.PSY_CLOUD;
+ const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const norm=x=>String(x||"").trim().toLocaleLowerCase("ru");
+ const blank=()=>({id:null,updated_at:null,title:"Комплексное обследование",participant:"",mode:"one",methods:[],columns:[],notes:{},split:false,dirty:false});
+ let state=blank(),picker=false,settings=false,busy=false,loading=false,sequence=0;
+ const find=id=>api()?.methods()?.find(m=>m.id===id);
+ const allowed=id=>!!find(id)&&(!window.PSY_READINESS||window.PSY_READINESS.canOpen(find(id)));
+ const label=id=>{const m=find(id);return m?(window.PSY_SCHOOL_CARDS?.compose?.(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)?.title||m.name):String(id)};
+ const addColumn=id=>{if(!state.columns.some(c=>c.id===id))state.columns.push({id,title:"",visible:true,custom:false})};
+ const current=()=>api()?.current();
+ function prepare(){
+  const m=current();if(!m||modal.hidden)return false;
+  if(!state.methods.includes(m.id)){if(!loading)state=blank();state.methods.push(m.id);addColumn(m.id);state.participant=m.participant||"";state.mode=m.mode||"one";}
+  return true;
+ }
+ function status(msg,error=false){const el=modal.querySelector("#psyMultiStatus");if(el){el.textContent=msg;el.dataset.error=error?"true":"false";}}
+ function mark(){state.dirty=true;const el=modal.querySelector("#psyMultiSave");if(el)el.textContent="Сохранить набор *";}
+ function shell(){
+  let plus=modal.querySelector("#psyMultiPlus"),head=modal.querySelector(".modalhead");
+  if(head&&!plus){plus=document.createElement("button");plus.type="button";plus.id="psyMultiPlus";plus.className="psy-multi-plus";plus.textContent="+";plus.title="Добавить еще методику";plus.setAttribute("aria-label","Добавить еще методику");}
+  if(head&&plus){const x=head.querySelector("#closeModal,.close");if(x)head.insertBefore(plus,x);else head.append(plus);}
+  let bar=modal.querySelector("#psyMultiBar");
+  if(!bar){bar=document.createElement("section");bar.id="psyMultiBar";bar.className="psy-multi-bar";}
+  const tabs=modal.querySelector("#methodTabs");
+  if(tabs)tabs.insertAdjacentElement("afterend",bar);
+  return bar;
+ }
+ function renderBar(){
+  const bar=shell();if(!bar)return;
+  const chips=state.methods.map(id=>'<span class="psy-multi-chip"><button type="button" class="'+(current()?.id===id?'chosen':'')+'" data-multi-open="'+esc(id)+'" title="Открыть обработку">'+esc(label(id))+'</button>'+(state.methods.length>1?'<button type="button" class="psy-multi-remove" data-multi-remove="'+esc(id)+'" title="Убрать из набора (ответы сохранятся)" aria-label="Убрать методику">×</button>':'')+'</span>').join("");
+  const names=[...new Set((api()?.peek(current()?.id,"class")?.rows||[]).map(r=>String(r.name||"").trim()).filter(Boolean))];
+  bar.innerHTML='<strong>Методики обследования</strong><div class="psy-multi-chips">'+chips+'<button type="button" data-multi-picker="1" class="psy-multi-add">+ Добавить</button></div>'+
+   '<div class="psy-multi-fields"><label>Название набора<input id="psyMultiTitle" maxlength="120" autocomplete="off" value="'+esc(state.title)+'"></label>'+
+   '<label>Участник (имя или код)<input id="psyMultiPerson" maxlength="120" autocomplete="off" placeholder="Например, У-01" value="'+esc(state.participant)+'"></label>'+
+   '<label>Режим<select id="psyMultiMode"><option value="one"'+(state.mode==="one"?' selected':'')+'>Один участник</option><option value="class"'+(state.mode==="class"?' selected':'')+'>Группа / класс</option></select></label>'+
+   (state.mode==="class"&&names.length?'<label>Ученик из класса<select id="psyMultiSelectChild"><option value="">Выбрать ученика</option>'+names.map(n=>'<option value="'+esc(n)+'"'+(norm(n)===norm(state.participant)?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select></label>':'')+
+   '<button type="button" data-multi-apply="1">Выбрать</button><button type="button" data-multi-from-form="1">Из формы</button>'+
+   '<button type="button" id="psyMultiSave" data-multi-save="1" class="psy-multi-save">'+(busy?'Сохранение...':state.dirty?'Сохранить набор *':'Сохранить набор')+'</button></div>'+
+   '<small>Ответы хранятся отдельно в каждой методике. Набор объединяет их в одной рабочей области.</small><p id="psyMultiStatus" role="status" aria-live="polite"></p>';
+ }
+ function showPicker(visible=!picker){
+  picker=visible;let pop=modal.querySelector("#psyMultiPicker");
+  if(!visible){pop?.remove();return;}
+  if(!pop){pop=document.createElement("div");pop.id="psyMultiPicker";pop.className="psy-multi-picker";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Добавить методику");pop.innerHTML='<div><strong>Добавить методику</strong><button type="button" data-multi-close="1" aria-label="Закрыть">×</button></div><input id="psyMultiSearch" type="search" placeholder="Название, автор или направление" aria-label="Поиск"><section id="psyMultiOptions"></section>';modal.append(pop);}
+  renderOptions();pop.querySelector("#psyMultiSearch")?.focus();
+ }
+ function renderOptions(){
+  const pop=modal.querySelector("#psyMultiPicker");if(!pop)return;
+  const q=norm(pop.querySelector("#psyMultiSearch")?.value||"");
+  const methods=(api()?.methods()||[]).filter(m=>!state.methods.includes(m.id)&&norm([m.name,m.author,m.theme].join(" ")).includes(q)).slice(0,100);
+  pop.querySelector("#psyMultiOptions").innerHTML=methods.map(m=>'<button type="button" data-multi-add="'+esc(m.id)+'" '+(!allowed(m.id)?'disabled title="Методика недоступна"':'')+'><strong>'+esc(label(m.id))+'</strong><small>'+esc(m.author||m.theme||"")+'</small></button>').join("")||'<p>Ничего не найдено</p>';
+ }
+ function open(id,score=true){
+  const res=api()?.open(id,{mode:state.mode,participant:state.participant,score});
+  if(!res?.ok)status(res?.reason||"Не удалось открыть методику",true);
+  mount();
+ }
+ function add(id){
+  if(!allowed(id)||state.methods.includes(id))return;
+  if(state.methods.length>=16){status("Не более 16 методик в одном наборе",true);return;}
+  state.methods.push(id);addColumn(id);mark();showPicker(false);open(id,true);
+ }
+ function remove(id){
+  if(state.methods.length<2||!state.methods.includes(id))return;
+  if(!confirm("Убрать методику из набора? Ответы и результаты методики не будут удалены."))return;
+  state.methods=state.methods.filter(x=>x!==id);state.columns=state.columns.filter(c=>c.id!==id);delete state.notes[id];mark();
+  if(current()?.id===id)open(state.methods[0],true);else mount();
+ }
+ function report(id){
+  const m=api()?.peek(id,state.mode),people=m?.rows||[];
+  let row=people.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant));
+  if(!row&&state.mode==="one"&&people.length===1&&!people[0].name)row=people[0];
+  if(!row&&!state.participant&&current()?.id===id)row=people[current()?.rowIndex||0];
+  const count=(Array.isArray(row?.answers)?row.answers:[]).filter(x=>x!==null&&x!==undefined&&x!=="").length;
+  return {count,total:m?.questions||null};
+ }
+ const visible=()=>state.columns.filter(c=>c.visible!==false&&(c.custom||state.methods.includes(c.id)));
+ const value=id=>typeof state.notes[id]==="string"?state.notes[id]:"";
+ function cell(c){
+  let top="";
+  if(!c.custom){const r=report(c.id);top='<div class="psy-multi-result">Ответов: '+r.count+(r.total?" из "+r.total:"")+'</div><button type="button" class="psy-multi-link" data-multi-open="'+esc(c.id)+'">Открыть обработку</button>';}
+  return top+'<textarea data-multi-note="'+esc(c.id)+'" maxlength="5000" rows="2" placeholder="'+(c.custom?'Значение':'Комментарий специалиста')+'" aria-label="Комментарий к колонке '+esc(c.title||label(c.id))+'">'+esc(value(c.id))+'</textarea>';
+ }
+ function table(){
+  const cols=visible();if(!cols.length)return '<p>Все колонки скрыты. Верните их через настройки.</p>';
+  const person=esc(state.participant||"Не выбран");
+  if(state.split)return '<div class="psy-multi-split">'+cols.map(c=>'<div><h4>'+esc(c.title||label(c.id))+'</h4><table><thead><tr><th>Участник</th><th>'+esc(c.title||label(c.id))+'</th></tr></thead><tbody><tr><td>'+person+'</td><td>'+cell(c)+'</td></tr></tbody></table></div>').join("")+'</div>';
+  return '<div class="psy-multi-scroll"><table><thead><tr><th>Участник</th>'+cols.map(c=>'<th>'+esc(c.title||label(c.id))+'</th>').join("")+'</tr></thead><tbody><tr><td>'+person+'</td>'+cols.map(c=>'<td>'+cell(c)+'</td>').join("")+'</tr></tbody></table></div>';
+ }
+ function settingsHtml(){
+  if(!settings)return "";
+  return '<div class="psy-multi-settings"><strong>Редактирование колонок</strong><small>Скрытие колонки не затрагивает ответы.</small>'+state.columns.map((c,i)=>'<div><label><input type="checkbox" data-multi-visible="'+esc(c.id)+'"'+(c.visible!==false?' checked':'')+'> Показать</label><input type="text" data-multi-title="'+esc(c.id)+'" maxlength="100" value="'+esc(c.title||label(c.id))+'" aria-label="Название столбца"><button type="button" data-multi-left="'+esc(c.id)+'"'+(i===0?' disabled':'')+'>←</button><button type="button" data-multi-right="'+esc(c.id)+'"'+(i===state.columns.length-1?' disabled':'')+'>→</button>'+(c.custom?'<button type="button" data-multi-delete="'+esc(c.id)+'">×</button>':'')+'</div>').join("")+'</div>';
+ }
+ function renderTable(){
+  const body=modal.querySelector("#modalBody");if(!body)return;
+  let section=body.querySelector("#psyMultiTable");
+  if(state.methods.length<2||!["score","processing"].includes(current()?.tab)){section?.remove();return;}
+  if(!section){section=document.createElement("section");section.id="psyMultiTable";section.className="psy-multi-table";body.append(section);}
+  if(document.activeElement?.matches?.("#psyMultiTable textarea[data-multi-note]"))return;
+  section.innerHTML='<header><h3>Сводная таблица обследования</h3><p>Объединение результатов выбранных методик. Исходные ответы не меняются.</p></header>'+
+   '<nav><button type="button" data-multi-settings="1">'+(settings?'Скрыть настройки':'Настроить колонки')+'</button><button type="button" data-multi-split="1">'+(state.split?'Общая таблица':'Отдельные таблицы')+'</button><button type="button" data-multi-new="1">+ Колонка</button><button type="button" data-multi-export="1">Скачать CSV</button><a href="/report-builder">Итоговый Word</a></nav>'+
+   settingsHtml()+table()+'<small>Подсчеты и интерпретации выполняются внутри соответствующих методик. Текст в колонках специалист редактирует самостоятельно.</small>';
+ }
+ function mount(){if(!prepare())return;renderBar();renderTable();}
+ async function save(){
+  if(busy)return;
+  if(!cloud()?.saveMultiWorkspace){status("Не удалось подключиться к личному кабинету",true);return;}
+  busy=true;modal.querySelector("#psyMultiSave").textContent="Сохранение...";
+  window.PSY_DRAFTS?.flush?.();
+  const data={id:state.id,updated_at:state.updated_at,title:state.title,participant_ref:state.participant,mode:state.mode,method_ids:[...state.methods],layout:{columns:state.columns.map(x=>({...x})),notes:{...state.notes},split:state.split}};
+  try{
+   const saved=await cloud().saveMultiWorkspace(data);
+   state.id=saved.id;state.updated_at=saved.updated_at;state.dirty=false;
+   const url=new URL(location.href);url.searchParams.set("workspace",saved.id);history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+   status("Набор сохранен в кабинете. Ответы методик хранятся отдельно.");
+  }catch(e){status("Ошибка сохранения: "+String(e.message||"нет подключения"),true);}
+  finally{busy=false;const btn=modal.querySelector("#psyMultiSave");if(btn)btn.textContent=state.dirty?"Сохранить набор *":"Сохранить набор";}
+ }
+ function csv(x){let t=String(x??"");if(/^[=+@-]/.test(t.trimStart()))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+ function exportCsv(){
+  const cols=visible();if(!cols.length){status("Нет видимых колонок",true);return;}
+  const headings=["Участник",...cols.map(c=>c.title||label(c.id)),"Число внесенных ответов"].map(csv).join(";");
+  const body=[state.participant,...cols.map(c=>value(c.id)),cols.filter(c=>!c.custom).map(c=>label(c.id)+": "+report(c.id).count).join("; ")].map(csv).join(";");
+  const blob=new Blob(["\ufeff",headings,"\r\n",body,"\r\n"],{type:"text/csv;charset=utf-8"});
+  const link=document.createElement("a"),uri=URL.createObjectURL(blob);link.href=uri;link.download="metolaria_multi_methods.csv";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(uri),1200);
+ }
+ function move(id,delta){const i=state.columns.findIndex(c=>c.id===id),j=i+delta;if(i<0||j<0||j>=state.columns.length)return;[state.columns[i],state.columns[j]]=[state.columns[j],state.columns[i]];mark();renderTable();}
+ modal.addEventListener("click",event=>{
+  const b=event.target.closest("#psyMultiPlus,[data-multi-picker],[data-multi-close],[data-multi-add],[data-multi-open],[data-multi-remove],[data-multi-apply],[data-multi-from-form],[data-multi-save],[data-multi-settings],[data-multi-split],[data-multi-new],[data-multi-left],[data-multi-right],[data-multi-delete],[data-multi-export]");
+  if(!b)return;
+  if(b.id==="psyMultiPlus"||b.dataset.multiPicker!==undefined)showPicker();
+  else if(b.dataset.multiClose!==undefined)showPicker(false);
+  else if(b.dataset.multiAdd)add(b.dataset.multiAdd);
+  else if(b.dataset.multiOpen)open(b.dataset.multiOpen,true);
+  else if(b.dataset.multiRemove)remove(b.dataset.multiRemove);
+  else if(b.dataset.multiApply!==undefined){const c=current();if(c)open(c.id,true);}
+  else if(b.dataset.multiFromForm!==undefined){const c=current();if(c?.participant){state.participant=c.participant;mark();mount();}else status("В открытой форме участник пока не выбран",true);}
+  else if(b.dataset.multiSave!==undefined)void save();
+  else if(b.dataset.multiSettings!==undefined){settings=!settings;renderTable();}
+  else if(b.dataset.multiSplit!==undefined){state.split=!state.split;mark();renderTable();}
+  else if(b.dataset.multiNew!==undefined){const id="custom:"+(++sequence)+"-"+Math.random().toString(36).slice(2,8);state.columns.push({id,title:"Дополнительная колонка",visible:true,custom:true});settings=true;mark();renderTable();}
+  else if(b.dataset.multiLeft)move(b.dataset.multiLeft,-1);
+  else if(b.dataset.multiRight)move(b.dataset.multiRight,1);
+  else if(b.dataset.multiDelete){state.columns=state.columns.filter(c=>c.id!==b.dataset.multiDelete);delete state.notes[b.dataset.multiDelete];mark();renderTable();}
+  else if(b.dataset.multiExport!==undefined)exportCsv();
+ });
+ modal.addEventListener("input",event=>{
+  const el=event.target;
+  if(el.id==="psyMultiSearch")renderOptions();
+  else if(el.id==="psyMultiTitle"){state.title=el.value.slice(0,120);mark();}
+  else if(el.id==="psyMultiPerson"){state.participant=el.value.trim().slice(0,120);mark();}
+  else if(el.dataset.multiNote!==undefined){state.notes[el.dataset.multiNote]=el.value;mark();}
+  else if(el.dataset.multiTitle!==undefined){const c=state.columns.find(x=>x.id===el.dataset.multiTitle);if(c){c.title=el.value.slice(0,100);mark();}}
+ });
+ modal.addEventListener("change",event=>{
+  const el=event.target;
+  if(el.id==="psyMultiMode"){state.mode=el.value==="class"?"class":"one";mark();const c=current();if(c)open(c.id,true);}
+  else if(el.id==="psyMultiSelectChild"){state.participant=el.value;mark();const c=current();if(c)open(c.id,true);}
+  else if(el.id==="psyMultiPerson")renderTable();
+  else if(el.dataset.multiVisible!==undefined){const c=state.columns.find(x=>x.id===el.dataset.multiVisible);if(c){c.visible=el.checked;mark();renderTable();}}
+  else if(el.dataset.multiTitle!==undefined)renderTable();
+ });
+ modal.addEventListener("keydown",event=>{if(event.key==="Escape"&&picker){event.stopPropagation();showPicker(false);}});
+ document.addEventListener("pointerdown",event=>{if(picker&&!event.target.closest("#psyMultiPicker,#psyMultiPlus,[data-multi-picker]"))showPicker(false);},true);
+ function restore(saved){
+  if(!saved||!Array.isArray(saved.method_ids))return;
+  loading=true;state=blank();state.id=saved.id;state.updated_at=saved.updated_at;
+  state.title=String(saved.title||state.title).slice(0,120);state.participant=String(saved.participant_ref||"").slice(0,120);state.mode=saved.mode==="class"?"class":"one";
+  state.methods=[...new Set(saved.method_ids.filter(allowed))].slice(0,16);
+  state.columns=(Array.isArray(saved.layout?.columns)?saved.layout.columns:[]).filter(c=>c&&typeof c.id==="string"&&(c.custom||state.methods.includes(c.id))).map(c=>({id:c.id,title:String(c.title||"").slice(0,100),visible:c.visible!==false,custom:!!c.custom}));
+  state.notes=saved.layout?.notes&&typeof saved.layout.notes==="object"&&!Array.isArray(saved.layout.notes)?{...saved.layout.notes}:{};
+  state.split=!!saved.layout?.split;state.dirty=false;
+  state.methods.forEach(addColumn);
+  if(state.methods.length)api()?.open(state.methods[0],{mode:state.mode,participant:state.participant,score:false});
+  loading=false;mount();
+  status("Набор загружен из кабинета. Ответы открывайте из облачных черновиков методик.");
+ }
+ async function start(){
+  const params=new URLSearchParams(location.search),id=params.get("workspace");
+  if(id){
+   try{if(!cloud()?.getMultiWorkspace)throw Error("Нет подключения к кабинету");await cloud().ready;restore(await cloud().getMultiWorkspace(id));}
+   catch(e){mount();status("Набор не загружен: "+String(e.message||"ошибка"),true);}
+  }else if(params.get("multi")==="1"){
+   const m=(api()?.methods()||[]).find(x=>allowed(x.id));if(m){api()?.open(m.id,{score:false});mount();showPicker(true);}
+  }
+ }
+ window.PSY_MULTI_METHOD={mount,restore};
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>void start(),{once:true});else void start();
+})();
