@@ -1395,6 +1395,7 @@ function saveMethodHTML(){
 }
 function openMethod(m){
  if(!m)return;
+ if(window.PSY_READINESS&&!window.PSY_READINESS.canOpen(m))return false;
  if(window.PSY_PMPK_SOURCED?.has?.(m.name)){window.PSY_PMPK_SOURCED.open(m.name);return;}
  if(window.PSY_PMPK_PIERON?.has?.(m.name)){window.PSY_PMPK_PIERON.open();return;}
  if(window.PSY_PMPK_OBJECT56?.catalog?.some(x=>x.title===m.name)){const item=window.PSY_PMPK_OBJECT56.catalog.find(x=>x.title===m.name);window.PSY_PMPK_OBJECT56.open(item.object56Id);return;}
@@ -1578,6 +1579,7 @@ function resolveMethodByName(value){
  return C.find(m=>m.name===value)||C.find(m=>normalize(m.name)===requested)||null;
 }
 async function openRequestedLibraryMethod(){
+ await window.PSY_IDENTITY?.ready;
  const q=new URLSearchParams(location.search),name=q.get("method"),assessment=q.get("assessment");
  if(!name)return;
  const found=resolveMethodByName(name);
@@ -1586,6 +1588,7 @@ async function openRequestedLibraryMethod(){
   if(search){search.value=name;state.query=name;render()}
   return;
  }
+ if(window.PSY_READINESS&&!window.PSY_READINESS.canOpen(found))return;
  if(!requestedMethodOpened||document.querySelector("#modal")?.hidden){openMethod(found);requestedMethodOpened=true;}
  if(!assessment){
   const draftMode=q.get("draft");
@@ -1610,11 +1613,6 @@ async function openRequestedLibraryMethod(){
   methodSessions[found.name]={rows,modeSnapshots,modeIndices,calcMode,rowIndex,savedModeRecords};
   setTab("score");
  }catch(e){alert("Не удалось открыть сохраненное обследование: "+e.message)}
-}
-if(new URLSearchParams(location.search).has("method")){
- const name=new URLSearchParams(location.search).get("method");
- const match=resolveMethodByName(name);
- if(match){openMethod(match);requestedMethodOpened=true;}
 }
 if(document.readyState==="complete")openRequestedLibraryMethod();
 else window.addEventListener("load",openRequestedLibraryMethod,{once:true});

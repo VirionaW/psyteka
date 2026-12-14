@@ -102,7 +102,7 @@
   return (days?days+" д. ":"")+String(hrs).padStart(2,"0")+":"+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
  }
  function ticker(){
-  if(!trial||["owner","shadow","moderator"].includes(role))return;
+  if(!trial||["owner","shadow","moderator","vip"].includes(role))return;
   const left=new Date(trial.expires_at).getTime()-Date.now();
   const value=hourText(left);
   el("psyEntryClock").textContent=value;
@@ -121,7 +121,7 @@
  }
  function hasActiveAccess(){
   if(!currentUser)return false;
-  if(["owner","shadow","moderator"].includes(role))return true;
+  if(["owner","shadow","moderator","vip"].includes(role))return true;
   if(paid?.expires_at&&new Date(paid.expires_at).getTime()>Date.now())return true;
   return !!(trial?.expires_at&&new Date(trial.expires_at).getTime()>Date.now());
  }
@@ -129,7 +129,7 @@
   try{sessionStorage.setItem("psy-intended-destination",destination)}catch(_){}}
  function show(){
   const pill=el("psyHomeTrial");
-  if(pill&&trial&&!["owner","shadow","moderator"].includes(role)&&new Date(trial.expires_at)>new Date())pill.hidden=false;
+  if(pill&&trial&&!["owner","shadow","moderator","vip"].includes(role)&&new Date(trial.expires_at)>new Date())pill.hidden=false;
   if(!dialog.open){lastFocus=document.activeElement;dialog.showModal()}
  }
  function close(){if(dialog.open)dialog.close()}
@@ -200,11 +200,11 @@
    ]),10000,"permissions");
    if(r.error||t.error||p.error){const e=new Error("Не удалось проверить права доступа.");e.authStage="permissions";e.code=r.error?.code||t.error?.code||p.error?.code;e.status=r.error?.status||t.error?.status||p.error?.status;throw e;}
    role=r.data?.role||"participant";trial=t.data||null;paid=p.data||null;
-   if(["owner","shadow","moderator"].includes(role)){
+   if(["owner","shadow","moderator","vip"].includes(role)){
     if(timer){clearInterval(timer);timer=null;}
     const trialPill=el("psyHomeTrial");if(trialPill)trialPill.hidden=true;
-    step("psyEntryAccess");el("psyEntryAccessName").textContent=role==="owner"?"Доступ владельца":role==="shadow"?"Резервный доступ «Тень»":"Доступ модератора";
-    el("psyEntryTimeCaption").textContent="Для команды проекта пробный период не требуется.";
+    step("psyEntryAccess");el("psyEntryAccessName").textContent=role==="owner"?"Доступ владельца":role==="shadow"?"Резервный доступ «Тень»":role==="vip"?"VIP-доступ":"Доступ модератора";
+    el("psyEntryTimeCaption").textContent=role==="vip"?"VIP-доступ не требует пробного периода.":"Для команды проекта пробный период не требуется.";
     el("psyEntryClock").textContent="Без ограничения";el("psyEntryGo").disabled=false;
     ownerNeedsMfa=false;
     if(role==="owner"||role==="shadow"){
@@ -346,7 +346,7 @@
   // Opening the library needs a valid account, not admin step-up MFA.
   // Administrative operations continue to require AAL2 on the server.
   const paidValid=paid?.expires_at&&new Date(paid.expires_at).getTime()>Date.now();
-  if(!["owner","shadow","moderator"].includes(role)&&!paidValid&&(!trial||new Date(trial.expires_at).getTime()<=Date.now())){
+  if(!["owner","shadow","moderator","vip"].includes(role)&&!paidValid&&(!trial||new Date(trial.expires_at).getTime()<=Date.now())){
    error("Пробный доступ завершен.");return;
   }
   location.assign(destination);
@@ -363,7 +363,7 @@
    if(authError||!data?.user)return;
    const {data:roleResult,error:roleError}=await client.from("psy_account_roles")
       .select("role").eq("user_id",data.user.id).maybeSingle();
-   if(roleError||["owner","shadow","moderator"].includes(roleResult?.role))return;
+   if(roleError||["owner","shadow","moderator","vip"].includes(roleResult?.role))return;
    const {data:access,error:readError}=await client.from("psy_trial_access")
       .select("started_at,expires_at").eq("user_id",data.user.id).maybeSingle();
    if(!readError&&access&&new Date(access.expires_at).getTime()>Date.now()){

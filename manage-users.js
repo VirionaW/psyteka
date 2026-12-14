@@ -18,7 +18,7 @@
   // rather than leave an apparently usable search with an error banner.
   ++requestSeq;busy=false;users=[];searchMode=false;
   panel.hidden=true;mfaPanel.hidden=false;list.replaceChildren();
-  say("Для поиска аккаунтов и назначения модератора подтвердите защиту «Вендиго».");
+  say("Для поиска аккаунтов и назначения роли подтвердите защиту «Вендиго».");
  }
  function element(tag,className,text){
   const el=document.createElement(tag);
@@ -102,7 +102,7 @@
    }else{
     const select=element("select");
     select.setAttribute("aria-label","Роль пользователя "+(user.email||""));
-    const opts=[["participant","Участник"],["moderator","Модератор"]];
+    const opts=[["participant","Участник"],["vip","VIP"],["moderator","Модератор"]];
     for(const [value,label] of opts){
      const option=element("option","",label);option.value=value;option.selected=user.role===value;
      select.appendChild(option);
@@ -113,7 +113,7 @@
      if(busy)return;
      const role=select.value;
      if(role===user.role){say("Роль уже сохранена.");return;}
-     if(!window.confirm((role==="moderator"?"Назначить модератором: ":"Снять права модератора: ")+(user.email||"") +"?"))return;
+     if(!window.confirm("Назначить роль «"+(opts.find(x=>x[0]===role)?.[1]||role)+"» для "+(user.email||"")+"?"))return;
      busy=true;save.disabled=true;say("Сохраняем изменение роли...");
      try{
       const result=await call({action:"set",userId:user.id,role});

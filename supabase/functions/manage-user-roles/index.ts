@@ -176,7 +176,7 @@ Deno.serve(async (request: Request) => {
       const id = body.userId;
       const role = body.role;
       if (typeof id !== "string" || !uuidPattern.test(id) ||
-          (role !== "moderator" && role !== "participant"))
+          (role !== "moderator" && role !== "vip" && role !== "participant"))
         return output(400, { error: "Некорректная роль или пользователь." });
       if (id === verified.user.id)
         return output(403, { error: "Владелец не может изменить собственную роль." });
@@ -191,25 +191,31 @@ Deno.serve(async (request: Request) => {
       if (existingRole?.role === "owner" || existingRole?.role === "shadow")
         return output(403, { error: "Изменение защищенной роли запрещено." });
 
-      if (role === "moderator") {
+      if (role === "moderator" || role === "vip") {
         const { error } = await admin.from("psy_account_roles").upsert({
           user_id: id,
-          role: "moderator",
+          role,
           granted_by: verified.user.id,
           granted_at: new Date().toISOString()
         }, { onConflict: "user_id" });
-        if (error) return output(503, { error: "Не удалось назначить модератора." });
+        if (error) return output(503, { error: "Не удалось назначить роль." });
       } else {
         const { error } = await admin.from("psy_account_roles")
-          .delete().eq("user_id", id).eq("role", "moderator");
-        if (error) return output(503, { error: "Не удалось снять права модератора." });
+          .delete().eq("user_id", id).in("role", ["moderator", "vip"]);
+        if (error) return output(503, { error: "Не удалось снять назначенную роль." });
       }
-      const { error: auditError } = await admin.from("psy_role_security_events").insert({
-        actor_id: verified.user.id,
-        target_id: id,
-        event_type: role === "moderator" ? "moderator_assigned" : "moderator_removed"
-      });
-      if (auditError) console.error("Moderator role audit insert failed");
+      const prior = existingRole?.role ?? "participant";
+      const events: string[] = [];
+      if (prior !== role) {
+        if (prior === "moderator" || prior === "vip") events.push(prior + "_removed");
+        if (role === "moderator" || role === "vip") events.push(role + "_assigned");
+      }
+      if (events.length) {
+        const { error: auditError } = await admin.from("psy_role_security_events").insert(
+          events.map(event_type => ({ actor_id: verified.user.id, target_id: id, event_type }))
+        );
+        if (auditError) console.error("Role audit insert failed");
+      }
       return output(200, { ok: true, role });
     }
     return output(400, { error: "Неизвестное действие." });

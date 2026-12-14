@@ -47,7 +47,7 @@
   const {data:roleData,error:roleError}=await client.from("psy_account_roles")
     .select("role").eq("user_id",user.id).maybeSingle();
   if(roleError)throw roleError;
-  const role=["owner","shadow","moderator"].includes(roleData?.role)?roleData.role:"participant";
+  const role=["owner","shadow","moderator","vip"].includes(roleData?.role)?roleData.role:"participant";
   // Contact values are private by default; the reveal button controls
   // display of this signed-in user's own email, never the directory.
   const realEmail=user.email||"";
@@ -62,7 +62,7 @@
     reveal.setAttribute("aria-pressed",String(visible));
    });
   }
-  roleBadge.textContent=role==="owner"?"👑 Владелец":role==="shadow"?"Тень":role==="moderator"?"Модератор":"Участник";
+  roleBadge.textContent=role==="owner"?"👑 Владелец":role==="shadow"?"Тень":role==="moderator"?"Модератор":role==="vip"?"VIP":"Участник";
   roleBadge.className="psy-role-badge "+role;roleBadge.hidden=false;
   login.hidden=true;signOut.hidden=false;if(accountMfa)accountMfa.hidden=false;
   if(editor)editor.hidden=!["owner","shadow","moderator"].includes(role);
@@ -70,6 +70,8 @@
   if(role==="owner"||role==="shadow"){
    manage.hidden=false;security.hidden=false;ownerNote.hidden=false;
    message(role==="shadow"?"Вы вошли как Тень. Управление пользователями защищено кодом «Вендиго».":"Вы вошли как Владелец. Управление пользователями защищено кодом «Вендиго».");
+  }else if(role==="vip"){
+   message("Вы вошли как VIP. Все доступные материалы и разделы открыты без права редактирования сайта.");
   }else if(role==="moderator"){
    message("Вы вошли как Модератор. Назначение других модераторов доступно только Владельцу.");
   }else{

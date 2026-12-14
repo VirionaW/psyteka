@@ -31,3 +31,6 @@ html.dark .psy-entry-pill[data-role="shadow"],
 html.dark #psyAccountAccess .psy-role-badge.shadow{
  background:#35294b;color:#decfff;border-color:#775aab;
 }
+
+.psy-entry-pill[data-role="vip"], #psyAccountAccess .psy-role-badge.vip{background:#f4e7fc;color:#70408e;border-color:#caa8de}
+html.dark .psy-entry-pill[data-role="vip"],html.dark #psyAccountAccess .psy-role-badge.vip{background:#432d52;color:#f1d7ff;border-color:#9c70bc}

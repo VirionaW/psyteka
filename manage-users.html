@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="manage-users.css?v=20261027mfa1">
 <script defer src="auth-config.js?v=20261028metolaria1"></script>
 <script defer src="vendor/supabase-2.58.0.min.js?v=20261102"></script><script src="site-auth-protection.js?v=20261102safety3"></script>
-<script defer src="manage-users.js?v=20261102safety3"></script>
+<script defer src="manage-users.js?v=20261214vip1"></script>
 <script defer src="/site-clean-urls.js?v=20261109"></script>
 </head>
 <body>
@@ -24,16 +24,16 @@
 <main class="psy-users-main">
  <p class="auth-eyebrow">Личный кабинет владельца</p>
  <h1>Управление пользователями</h1>
- <p class="psy-users-lead">Здесь только владелец проекта может назначать и снимать модераторов. Участники не могут изменять свои роли.</p>
+ <p class="psy-users-lead">Здесь можно назначать роли участника, VIP и модератора. VIP получает доступ к материалам без права редактирования сайта. Пользователи не могут изменить собственную роль.</p>
  <div id="usersStatus" role="status" aria-live="polite" class="auth-note">Проверяем доступ...</div>
  <section id="usersMfaRequired" hidden class="psy-users-panel" aria-labelledby="usersMfaHeading">
   <h2 id="usersMfaHeading">Подтвердите защиту «Вендиго»</h2>
-  <p>Вход в аккаунт уже выполнен. Чтобы увидеть пользователей и назначить модератора, сначала подтвердите текущую сессию шестизначным кодом из приложения-аутентификатора.</p>
+  <p>Вход в аккаунт уже выполнен. Чтобы увидеть пользователей и назначить роль, сначала подтвердите текущую сессию шестизначным кодом из приложения-аутентификатора.</p>
   <a class="auth-button-link" href="owner-mfa.html">Подтвердить код и вернуться к управлению</a>
  </section>
  <section id="usersPanel" hidden aria-labelledby="usersTitle" class="psy-users-panel">
   <div class="psy-users-heading">
-   <div><h2 id="usersTitle">Аккаунты Метоларии</h2><p>Чтобы назначить подругу модератором, сначала она должна зарегистрироваться и подтвердить почту.</p></div>
+   <div><h2 id="usersTitle">Аккаунты Метоларии</h2><p>Чтобы назначить роль, пользователь должен зарегистрироваться и подтвердить почту.</p></div>
    <button id="usersRefresh" type="button" class="auth-secondary">Обновить</button>
   </div>
   <label for="usersSearch">Найти зарегистрированного участника по полной электронной почте</label>

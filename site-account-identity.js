@@ -28,7 +28,7 @@
    state.user=data.user;
    const {data:role,error:readError}=await client.from("psy_account_roles")
     .select("role").eq("user_id",state.user.id).maybeSingle();
-   if(!readError&&["owner","shadow","moderator"].includes(role?.role))state.role=role.role;
+   if(!readError&&["owner","shadow","moderator","vip"].includes(role?.role))state.role=role.role;
   }catch(_){}
   return state;
  })();

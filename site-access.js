@@ -96,11 +96,11 @@
     client.from("psy_paid_access").select("plan,expires_at").eq("user_id",uid).maybeSingle()
    ]),10000);
    if(r.error||t.error||p.error){temporaryFailure();return}
-   if(["owner","shadow","moderator"].includes(r.data?.role)){
+   if(["owner","shadow","moderator","vip"].includes(r.data?.role)){
     // Reading the library is not an administrative action.
     // The management page and server-side role changes still require AAL2.
     root.classList.add("psy-access-ok");
-    pill(r.data.role==="owner"?"Владелец":r.data.role==="shadow"?"Тень":"Модератор",null,r.data.role);return;
+    pill(r.data.role==="owner"?"Владелец":r.data.role==="shadow"?"Тень":r.data.role==="vip"?"VIP":"Модератор",null,r.data.role);return;
    }
    // Only server-confirmed and unexpired paid grants count as access.
    if(p.data?.expires_at&&new Date(p.data.expires_at).getTime()>Date.now()){

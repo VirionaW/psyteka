@@ -53,7 +53,7 @@
    const {data:role,error:roleError}=await client.from("psy_account_roles")
      .select("role").eq("user_id",data.user.id).maybeSingle();
    if(roleError||stop){clear();strip.hidden=true;return;}
-   if(["owner","shadow","moderator"].includes(role?.role)){
+   if(["owner","shadow","moderator","vip"].includes(role?.role)){
     clear();strip.hidden=true;return;
    }
    const {data:paid,error:paidError}=await client.from("psy_paid_access")

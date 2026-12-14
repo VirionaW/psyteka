@@ -7,7 +7,7 @@
  const identity=window.PSY_IDENTITY;
  if(!status||!card||!start)return;
  const {client}=identity||{};
- const privileged=["owner","shadow","moderator"];
+ const privileged=["owner","shadow","moderator","vip"];
  let user=null,role="participant",busy=false,interval=null;
  const say=(message,type="info")=>{
   status.textContent=message;
@@ -74,7 +74,7 @@
    }
    role=await fetchRole(user.id);
    if(privileged.includes(role)){
-    say(role==="shadow"?"У вас постоянный доступ «Тень». Пробный период не требуется.":"У вашей административной роли доступ к библиотеке не зависит от пробного периода.");
+    say(role==="vip"?"У вас постоянный VIP-доступ. Подписка и пробный период не требуются.":role==="shadow"?"У вас постоянный доступ «Тень». Пробный период не требуется.":"У вашей административной роли доступ к библиотеке не зависит от пробного периода.");
     return;
    }
    // Paid access, once granted by the server, takes precedence over trial.
