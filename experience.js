@@ -595,6 +595,7 @@ function setTab(name){
  bindAnswerCopyControls();
  if(!window.PSY_MATCH_MSPSS?.supports(DETAILS[methodNow.name]))window.PSY_CLASS_ENTRY_2026?.bind(DETAILS[methodNow.name],quickEntryContext);
  bindBottomParticipantChooser();
+ window.PSY_MULTI_METHOD?.mount?.();
  if(DETAILS[methodNow?.name]?.workflow==='semester2026')window.PSY_SEMESTER_2026.syncFooter(DETAILS[methodNow.name],rows,rowIndex);
  if(DETAILS[methodNow?.name]?.workflow==='preschoolSheet')window.PSY_PRESCHOOL.updateFooter(DETAILS[methodNow.name],mainTab);
  if(DETAILS[methodNow?.name]?.workflow==='specialSheet')window.PSY_SPECIAL.updateFooter(DETAILS[methodNow.name],mainTab);
@@ -1487,6 +1488,69 @@ function openMethod(m){
  $('#modal').hidden=false;$('#shade').hidden=false;setTab('overview');
 }
 window.openMethod=openMethod;
+
+/* Private bridge for the multi-method examination workspace.
+   The original per-method snapshots, scoring keys and archived results remain unchanged. */
+window.PSY_MULTI_METHOD_BRIDGE={
+ methods:()=>window.PSY_CATALOG||[],
+ current:()=>methodNow?{
+  id:methodNow.id,name:methodNow.name,mode:calcMode,tab:tabNow,
+  participant:rows[rowIndex]?.name||"",rowIndex
+ }:null,
+ peek:(id,mode="one")=>{
+  const m=(window.PSY_CATALOG||[]).find(x=>x.id===id);
+  if(!m)return null;
+  const source=methodNow?.id===id?modeSnapshots:methodSessions[m.name]?.modeSnapshots;
+  const active=methodNow?.id===id&&calcMode===mode?rows:source?.[mode];
+  const d=DETAILS[m.name]||{};
+  const questions=Array.isArray(d.questions)&&d.questions.length?d.questions.length:
+   d.workflow==="phillips58"?58:d.id==="cdi-27"?27:d.id==="eysenck-40"?40:
+   d.id==="lazarus-wcq50"?50:d.id==="razuvaeva-osr29"?29:null;
+  return {method:m,rows:Array.isArray(active)?active:[],questions};
+ },
+ open:(id,{mode="one",participant="",score=true}={})=>{
+  const m=(window.PSY_CATALOG||[]).find(x=>x.id===id);
+  if(!m||window.PSY_READINESS&&!window.PSY_READINESS.canOpen(m))return {ok:false,reason:"Методика недоступна"};
+  if(methodNow?.id!==id){
+   const ok=openMethod(m);
+   if(ok===false||methodNow?.id!==id)return {ok:false,reason:"Открытие этой методики выполняется отдельно"};
+  }
+  if(mode!=="one"&&mode!=="class")mode="one";
+  if(calcMode!==mode){
+   modeSnapshots[calcMode]=rows;modeIndices[calcMode]=rowIndex;
+   calcMode=mode;
+   rows=modeSnapshots[mode]||[{name:"",answers:[]}];
+   modeSnapshots[mode]=rows;rowIndex=modeIndices[mode]||0;
+  }
+  const label=String(participant||"").trim().slice(0,120);
+  if(!rows.length)rows.push({name:"",answers:[]});
+  if(label){
+   if(mode==="class"){
+    const normalized=x=>String(x||"").trim().toLocaleLowerCase("ru");
+    let ix=rows.findIndex(x=>normalized(x.name)===normalized(label));
+    if(ix<0){
+     ix=rows.findIndex(x=>!String(x.name||"").trim()&&!(x.answers||[]).some(a=>a!==null&&a!==undefined&&a!==""));
+     if(ix<0){rows.push({name:label,answers:[]});ix=rows.length-1}
+     else rows[ix].name=label;
+    }
+    rowIndex=ix;
+   }else{
+    const selected=rows[0];
+    const other=String(selected.name||"").trim();
+    if(other&&other.toLocaleLowerCase("ru")!==label.toLocaleLowerCase("ru")){
+     return {ok:false,reason:"Здесь уже записан другой участник: "+other+". Выберите отдельную запись, чтобы не смешать результаты."};
+    }
+    if(!other)selected.name=label;
+    rowIndex=0;
+   }
+  }else if(mode==="one")rowIndex=0;
+  modeSnapshots[mode]=rows;modeIndices[mode]=rowIndex;
+  if(score)setTab("score");
+  else setTab("overview");
+  return {ok:true};
+ }
+};
+
 // Shared read/write bridge for private, version-tolerant drafts.
 window.PSY_DRAFT_BRIDGE={
  get:()=>methodNow?{methodName:methodNow.name,snapshot:{
