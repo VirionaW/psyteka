@@ -33,13 +33,13 @@
  function renderBar(){
   const bar=shell();if(!bar)return;
   const chips=state.methods.map(id=>'<span class="psy-multi-chip"><button type="button" class="'+(current()?.id===id?'chosen':'')+'" data-multi-open="'+esc(id)+'" title="Открыть обработку">'+esc(label(id))+'</button>'+(state.methods.length>1?'<button type="button" class="psy-multi-remove" data-multi-remove="'+esc(id)+'" title="Убрать из набора (ответы сохранятся)" aria-label="Убрать методику">×</button>':'')+'</span>').join("");
-  const names=[...new Set((api()?.peek(current()?.id,"class")?.rows||[]).map(r=>String(r.name||"").trim()).filter(Boolean))];
+  const names=(api()?.peek(current()?.id,"class")?.rows||[]).filter(r=>String(r.name||"").trim()).filter((r,i,rows)=>rows.findIndex(x=>r.pupilId?x.pupilId===r.pupilId:!x.pupilId&&norm(x.name)===norm(r.name))===i);
   bar.innerHTML='<strong>Методики обследования</strong><div class="psy-multi-chips">'+chips+'<button type="button" data-multi-picker="1" class="psy-multi-add">+ Добавить</button></div>'+
    '<div class="psy-multi-fields"><label>Название набора<input id="psyMultiTitle" maxlength="120" autocomplete="off" value="'+esc(state.title)+'"></label>'+
    '<label>Участник (имя или код)<input id="psyMultiPerson" maxlength="120" autocomplete="off" placeholder="Например, У-01" value="'+esc(state.participant)+'"></label>'+
    '<label>Режим<select id="psyMultiMode"><option value="one"'+(state.mode==="one"?' selected':'')+'>Один участник</option><option value="class"'+(state.mode==="class"?' selected':'')+'>Группа / класс</option></select></label>'+
-   (state.mode==="class"&&names.length?'<label>Ученик из класса<select id="psyMultiSelectChild"><option value="">Выбрать ученика</option>'+names.map(n=>'<option value="'+esc(n)+'"'+(norm(n)===norm(state.participant)?' selected':'')+'>'+esc(n)+'</option>').join("")+'</select></label>':'')+
-   '<button type="button" data-multi-apply="1">Выбрать</button><button type="button" data-multi-from-form="1">Из формы</button>'+
+   (state.mode==="class"&&names.length?'<label>Ученик из класса<select id="psyMultiSelectChild"><option value="">Выбрать ученика</option>'+names.map(n=>'<option value="'+esc(n.pupilId||n.name)+'" data-pupil-name="'+esc(n.name)+'" data-pupil-id="'+esc(n.pupilId||"")+'"'+((n.pupilId&&n.pupilId===state.pupilId)||(!state.pupilId&&norm(n.name)===norm(state.participant))?' selected':'')+'>'+esc(n.name)+'</option>').join("")+'</select></label>':'')+
+   '<button type="button" data-multi-pick-pupil="1">Из списка детей</button><button type="button" data-multi-apply="1">Выбрать</button><button type="button" data-multi-from-form="1">Из формы</button>'+
    '<button type="button" data-multi-new-case="1">Новый набор</button><button type="button" id="psyMultiSave" data-multi-save="1" class="psy-multi-save">'+(busy?'Сохранение...':state.dirty?'Сохранить набор *':'Сохранить набор')+'</button></div>'+
    '<small>Ответы хранятся отдельно в каждой методике. Набор объединяет их в одной рабочей области.</small><p id="psyMultiStatus" role="status" aria-live="polite"></p>';
  }
@@ -175,7 +175,7 @@
  }
  function move(id,delta){const i=state.columns.findIndex(c=>c.id===id),j=i+delta;if(i<0||j<0||j>=state.columns.length)return;[state.columns[i],state.columns[j]]=[state.columns[j],state.columns[i]];mark();renderTable();}
  modal.addEventListener("click",event=>{
-  const b=event.target.closest("#psyMultiPlus,[data-multi-picker],[data-multi-close],[data-multi-add],[data-multi-open],[data-multi-remove],[data-multi-apply],[data-multi-from-form],[data-multi-save],[data-multi-new-case],[data-multi-settings],[data-multi-split],[data-multi-new],[data-multi-left],[data-multi-right],[data-multi-delete],[data-multi-export]");
+  const b=event.target.closest("#psyMultiPlus,[data-multi-picker],[data-multi-close],[data-multi-add],[data-multi-open],[data-multi-remove],[data-multi-apply],[data-multi-from-form],[data-multi-pick-pupil],[data-multi-save],[data-multi-new-case],[data-multi-settings],[data-multi-split],[data-multi-new],[data-multi-left],[data-multi-right],[data-multi-delete],[data-multi-export]");
   if(!b)return;
   if(b.id==="psyMultiPlus"||b.dataset.multiPicker!==undefined)showPicker();
   else if(b.dataset.multiClose!==undefined)showPicker(false);
@@ -183,6 +183,7 @@
   else if(b.dataset.multiOpen)open(b.dataset.multiOpen,true);
   else if(b.dataset.multiRemove)remove(b.dataset.multiRemove);
   else if(b.dataset.multiApply!==undefined){const c=current();if(c)open(c.id,true);}
+  else if(b.dataset.multiPickPupil!==undefined){if(window.PSY_PUPIL_PICKER?.open)void window.PSY_PUPIL_PICKER.open();else status("Список детей пока недоступен. Проверьте вход в кабинет.",true);}
   else if(b.dataset.multiFromForm!==undefined){const c=current();if(c?.participant){if(state.id&&(norm(c.participant)!==norm(savedPerson)||c.pupilId!==savedPupilId)){if(!confirm("Создать отдельный набор для выбранного ребенка?"))return;newCase(c.participant,true);}state.participant=c.participant;state.pupilId=c.pupilId||null;mark();mount();}else status("В открытой форме участник пока не выбран",true);}
   else if(b.dataset.multiSave!==undefined)void save();
   else if(b.dataset.multiNewCase!==undefined)newCase();
@@ -205,7 +206,15 @@
  modal.addEventListener("change",event=>{
   const el=event.target;
   if(el.id==="psyMultiMode"){state.mode=el.value==="class"?"class":"one";mark();const c=current();if(c)open(c.id,true);}
-  else if(el.id==="psyMultiSelectChild"){state.participant=el.value;state.pupilId=null;mark();const c=current();if(c)open(c.id,true);}
+  else if(el.id==="psyMultiSelectChild"){
+   const option=el.selectedOptions?.[0],name=String(option?.dataset?.pupilName||"").trim(),id=option?.dataset?.pupilId||null;
+   if(!name)return;
+   if(state.id&&(norm(name)!==norm(savedPerson)||id!==savedPupilId)){
+    if(!confirm("Для выбранного ребенка создать отдельный набор? Предыдущие результаты и таблица останутся.")){renderBar();return;}
+    newCase(name,true);
+   }
+   state.participant=name;state.pupilId=id;mark();const c=current();if(c)void open(c.id,true);
+  }
   else if(el.id==="psyMultiPerson"){
    if(state.id&&norm(state.participant)!==norm(savedPerson)){
     const label=state.participant;
@@ -242,10 +251,10 @@
   }
  }
  window.addEventListener("psy-pupil-selected",event=>{
-  const c=current();if(!c||!c.pupilId||event.detail?.mode!=="one")return;
+  const c=current();if(!c||!c.pupilId||!["one","class"].includes(event.detail?.mode))return;
   if(state.pupilId===c.pupilId)return;
   if(state.id&&state.pupilId!==c.pupilId)newCase(c.participant,true);
-  state.participant=c.participant;state.pupilId=c.pupilId;state.mode="one";mark();mount();
+  state.participant=c.participant;state.pupilId=c.pupilId;state.mode=event.detail.mode;mark();mount();
  });
  window.PSY_MULTI_METHOD={mount,restore};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>void start(),{once:true});else void start();
