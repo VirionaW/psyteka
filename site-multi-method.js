@@ -79,6 +79,27 @@
   history.replaceState(history.state,"",url.pathname+url.search+url.hash);
   mount();status("Новый набор создан. Предыдущие ответы методик не удалены.");
  }
+ function calculated(id){
+  const found=api()?.peek(id,state.mode),rows=found?.rows||[];
+  const row=rows.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant))||
+    (state.mode==="one"&&rows.length===1&&!rows[0].name?rows[0]:null);
+  const d=window.PSY_FULL_METHODS?.[found?.method?.name];
+  const scorer=window.PSY_MATCH_MSPSS;
+  if(!row||!d||!scorer?.supports?.(d))return null;
+  try{const z=scorer.scoring(d,row);return z?.complete?z:null;}catch(_){return null;}
+ }
+ function calculatedHtml(id){
+  const z=calculated(id),d=window.PSY_FULL_METHODS?.[find(id)?.name];
+  if(!z)return "";
+  let main="Расчет выполнен";
+  if(d?.id==="cdi-27"&&Number.isFinite(z.raw))main="Сырой балл: "+z.raw+" из 54";
+  else if(d?.workflow==="phillips58"&&Number.isFinite(z.percent))main="Школьная тревожность: "+Math.round(z.percent)+"%";
+  else if(d?.id==="razuvaeva-osr29"&&Number.isFinite(z.overallScore))main="Сумма ответов: "+z.overallScore+" из 29";
+  const scales=Array.isArray(z.scales)?z.scales.filter(s=>Number.isFinite(s.raw)):[];
+  return '<div class="psy-multi-calculated">'+esc(main)+'</div>'+
+    (scales.length?'<details><summary>Баллы по шкалам</summary><ul>'+
+      scales.slice(0,12).map(x=>'<li>'+esc(x.name||"Шкала")+': '+esc(x.raw)+(Number.isFinite(x.max)?' / '+esc(x.max):'')+'</li>').join("")+'</ul></details>':"");
+ }
  function report(id){
   const m=api()?.peek(id,state.mode),people=m?.rows||[];
   let row=people.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant));
@@ -91,7 +112,7 @@
  const value=id=>typeof state.notes[id]==="string"?state.notes[id]:"";
  function cell(c){
   let top="";
-  if(!c.custom){const r=report(c.id);top='<div class="psy-multi-result">Ответов: '+r.count+(r.total?" из "+r.total:"")+'</div><button type="button" class="psy-multi-link" data-multi-open="'+esc(c.id)+'">Открыть обработку</button>';}
+  if(!c.custom){const r=report(c.id);top='<div class="psy-multi-result">Ответов: '+r.count+(r.total?" из "+r.total:"")+'</div>'+calculatedHtml(c.id)+'<button type="button" class="psy-multi-link" data-multi-open="'+esc(c.id)+'">Открыть обработку</button>';}
   return top+'<textarea data-multi-note="'+esc(c.id)+'" maxlength="5000" rows="2" placeholder="'+(c.custom?'Значение':'Комментарий специалиста')+'" aria-label="Комментарий к колонке '+esc(c.title||label(c.id))+'">'+esc(value(c.id))+'</textarea>';
  }
  function table(){
