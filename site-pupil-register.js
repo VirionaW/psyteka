@@ -1,0 +1,47 @@
+"use strict";
+(function(){
+ const identity=window.PSY_IDENTITY;
+ let owner=null;
+ async function ctx(){
+  await identity?.ready;
+  const u=identity?.user,c=identity?.client;
+  if(!u||u.is_anonymous||!c)throw Error("Войдите в личный аккаунт.");
+  owner=owner||u.id;
+  const {data,error}=await c.auth.getUser();
+  if(error||data?.user?.id!==owner||data.user.is_anonymous)throw Error("Не удалось подтвердить исходный аккаунт.");
+  return {c,uid:owner};
+ }
+ async function checked(q){const {data,error}=await q;if(error)throw error;return data;}
+ async function list(t,fields){
+  const {c,uid}=await ctx(),out=[];
+  for(let n=0;;n+=500){
+   const part=await checked(c.from(t).select(fields).eq("user_id",uid).order("name").order("id").range(n,n+499));
+   out.push(...part);if(part.length<500)return out;
+  }
+ }
+ const classes=()=>list("psy_pupil_classes","id,name,grade");
+ const pupils=()=>list("psy_pupils","id,class_id,name,archived");
+ async function addClass(name,grade){
+  const {c,uid}=await ctx();return checked(c.from("psy_pupil_classes").insert({user_id:uid,name,grade:grade||null}).select("id").single());
+ }
+ async function addPupils(names,classId){
+  const {c,uid}=await ctx();return checked(c.from("psy_pupils").insert(names.map(name=>({user_id:uid,name,class_id:classId||null}))).select("id"));
+ }
+ async function edit(id,changes){
+  const {c,uid}=await ctx();return checked(c.from("psy_pupils").update(changes).eq("user_id",uid).eq("id",id).select("id").single());
+ }
+ async function selection({pupilId,classId}){
+  if(!pupilId&&!classId)throw Error("Выберите ребенка или класс.");
+  const {c,uid}=await ctx();let q=c.from("psy_pupils").select("id,name,class_id").eq("user_id",uid).eq("archived",false);
+  q=pupilId?q.eq("id",pupilId):q.eq("class_id",classId);
+  const items=await checked(q.order("name").order("id").limit(301));
+  if(!items.length||items.length>300)throw Error("В списке должно быть от 1 до 300 активных детей.");
+  const grades=new Map((await classes()).map(x=>[x.id,x.grade]));
+  return items.map(x=>({pupilId:x.id,pupilNameAtSelection:x.name,name:x.name,answers:[],...(grades.get(x.class_id)?{schoolGrade:grades.get(x.class_id)}:{})}));
+ }
+ async function history(id){
+  const {c}=await ctx(),out=[];
+  for(let n=0;;n+=500){const part=await checked(c.rpc("psy_pupil_history",{p_pupil_id:id}).range(n,n+499));out.push(...part);if(part.length<500)return out;}
+ }
+ window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history});
+})();

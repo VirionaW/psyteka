@@ -4,9 +4,41 @@
  const cloud=window.PSY_CLOUD;
  function text(node,value){node.textContent=value}
  const make=(tag,klass)=>{const n=document.createElement(tag);if(klass)n.className=klass;return n};
+
+ const multiList=document.getElementById("psyMultiSavedWorkspaces");
+ async function renderMultiWorkspaces(){
+  if(!multiList)return;
+  if(!cloud?.listMultiWorkspaces){multiList.textContent="Хранилище наборов пока недоступно.";return;}
+  multiList.textContent="Загрузка наборов...";
+  try{
+   const items=await cloud.listMultiWorkspaces();
+   multiList.replaceChildren();
+   if(!items.length){multiList.textContent="Наборов пока нет. Создайте первый набор из портфолио любой методики.";return;}
+   for(const item of items){
+    const row=make("div","psy-saved-entry"),desc=make("div","psy-saved-info"),
+      title=make("strong"),meta=make("span"),actions=make("div","psy-saved-actions");
+    text(title,item.title||"Комплексное обследование");
+    const count=Array.isArray(item.method_ids)?item.method_ids.length:0;
+    text(meta,"Методик: "+count+" · "+(item.participant_ref?"Участник: "+item.participant_ref+" · ":"")+
+      new Date(item.updated_at).toLocaleDateString("ru-RU"));
+    desc.append(title,meta);
+    const open=make("a","site-btn");open.href="library.html?area=school&workspace="+encodeURIComponent(item.id);
+    text(open,"Продолжить");
+    const del=make("button","psy-saved-delete");del.type="button";text(del,"Удалить набор");
+    del.onclick=async()=>{
+      if(!confirm("Удалить только набор «"+item.title+"»? Ответы, черновики и отдельные сохраненные результаты останутся."))return;
+      del.disabled=true;
+      try{await cloud.deleteMultiWorkspace(item.id);await renderMultiWorkspaces();}
+      catch(e){alert("Не удалось удалить набор: "+e.message);del.disabled=false;}
+    };
+    actions.append(open,del);row.append(desc,actions);multiList.append(row);
+   }
+  }catch(e){multiList.textContent="Не удалось загрузить наборы: "+String(e.message||"ошибка подключения");}
+ }
  async function refresh(){
   if(!cloud){text(list,"Облачное хранилище недоступно.");return}
   text(list,"Загрузка сохраненных обследований…");
+  await renderMultiWorkspaces();
   try{
    const [data,drafts]=await Promise.all([cloud.listAssessments(),cloud.listDrafts()]);
    list.replaceChildren();

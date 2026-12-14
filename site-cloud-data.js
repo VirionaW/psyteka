@@ -195,11 +195,11 @@
   if(error)throw error;
  }
  function assertDraftRoster(previous,next){
-  const key=r=>String(r?.name||"").trim().toLocaleLowerCase("ru");
+  const key=r=>r?.pupilId?"id:"+r.pupilId:"name:"+String(r?.name||"").trim().toLocaleLowerCase("ru");
   const count=r=>(r?.answers||[]).filter(v=>v!==null&&v!==undefined&&v!=="").length;
   const remaining=(next.rows||[]).slice();
   for(const person of previous?.rows||[]){
-   const name=key(person);if(!name&&!count(person))continue;
+   const name=key(person);if(name==="name:"&&!count(person))continue;
    const index=remaining.findIndex(r=>key(r)===name);
    if(index<0)throw Error("В облачном черновике другой список участников. Сохраните текущий класс отдельным результатом в профиль. Старый черновик не перезаписан.");
    const candidate=remaining.splice(index,1)[0];
@@ -216,7 +216,7 @@
   const owner=user.id,mode=safe.calcMode,table=()=>client.from("psy_assessment_drafts");
   const prior=await table().select("snapshot,updated_at").eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode).maybeSingle();
   if(prior.error)throw prior.error;
-  if(prior.data&&mode==="class")assertDraftRoster(prior.data.snapshot,safe);
+  if(prior.data&&(mode==="class"||prior.data.snapshot?.rows?.some(r=>r.pupilId)||safe.rows.some(r=>r.pupilId)))assertDraftRoster(prior.data.snapshot,safe);
   const updated_at=new Date().toISOString();
   if(prior.data){
    const write=await table().update({snapshot:safe,updated_at}).eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode)
@@ -250,6 +250,57 @@
    .eq("user_id",user.id).eq("method_name",String(methodName||"")).eq("calc_mode",mode);
   if(error)throw error;
  }
+
+ // Combined workspaces contain method IDs and table presentation, not answer snapshots.
+ const multiTable=()=>client.from("psy_multi_method_workspaces");
+ const multiIdOk=value=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(value||""));
+ async function listMultiWorkspaces(){
+  await requireAssessmentAccount();
+  const {data,error}=await multiTable().select("id,title,participant_ref,mode,method_ids,layout,created_at,updated_at")
+   .eq("user_id",user.id).order("updated_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  return data||[];
+ }
+ async function getMultiWorkspace(id){
+  await requireAssessmentAccount();
+  if(!multiIdOk(id))throw Error("Неверный идентификатор набора");
+  const {data,error}=await multiTable().select("id,title,participant_ref,mode,method_ids,layout,created_at,updated_at")
+   .eq("user_id",user.id).eq("id",id).single();
+  if(error)throw error;
+  return data;
+ }
+ async function saveMultiWorkspace(input){
+  await requireAssessmentAccount();
+  const title=String(input?.title||"").trim().slice(0,120);
+  const participant_ref=String(input?.participant_ref||"").trim().slice(0,120);
+  const mode=input?.mode==="class"?"class":"one";
+  const method_ids=[...new Set((Array.isArray(input?.method_ids)?input.method_ids:[])
+   .filter(x=>typeof x==="string"&&x.length<=160))].slice(0,16);
+  const layout=input?.layout&&typeof input.layout==="object"&&!Array.isArray(input.layout)?input.layout:{};
+  if(!title||!method_ids.length)throw Error("Укажите название и хотя бы одну методику");
+  if(new TextEncoder().encode(JSON.stringify(layout)).length>110000)
+   throw Error("Слишком большой объем настроек таблицы");
+  const payload={title,participant_ref,mode,method_ids,layout,updated_at:new Date().toISOString()};
+  if(input.id){
+   if(!multiIdOk(input.id)||!input.updated_at)throw Error("Неизвестная версия набора. Обновите список в кабинете.");
+   const {data,error}=await multiTable().update(payload).eq("user_id",user.id)
+    .eq("id",input.id).eq("updated_at",input.updated_at)
+    .select("id,title,participant_ref,mode,method_ids,layout,updated_at").maybeSingle();
+   if(error)throw error;
+   if(!data)throw Error("Набор изменился в другой вкладке. Ваши настройки не были перезаписаны.");
+   return data;
+  }
+  const {data,error}=await multiTable().insert({...payload,user_id:user.id})
+   .select("id,title,participant_ref,mode,method_ids,layout,updated_at").single();
+  if(error)throw error;
+  return data;
+ }
+ async function deleteMultiWorkspace(id){
+  await requireAssessmentAccount();
+  if(!multiIdOk(id))throw Error("Неверный идентификатор набора");
+  const {error}=await multiTable().delete().eq("user_id",user.id).eq("id",id);
+  if(error)throw error;
+ }
  window.PSY_CLOUD={ready,saveCollections,saveAssessment,listAssessments,getAssessment,deleteAssessment,
-  upsertDraft,listDrafts,getDraft,deleteDraft,readCollections:readLocal,isReady:()=>!loading,getAccountId:()=>user?.id||identity?.user?.id||originalAccountId||null};
+  upsertDraft,listDrafts,getDraft,deleteDraft,listMultiWorkspaces,getMultiWorkspace,saveMultiWorkspace,deleteMultiWorkspace,readCollections:readLocal,isReady:()=>!loading,getAccountId:()=>user?.id||identity?.user?.id||originalAccountId||null};
 })();
