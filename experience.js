@@ -1497,7 +1497,7 @@ window.PSY_MULTI_METHOD_BRIDGE={
  methods:()=>window.PSY_CATALOG||[],
  current:()=>methodNow?{
   id:methodNow.id,name:methodNow.name,mode:calcMode,tab:tabNow,
-  participant:rows[rowIndex]?.name||"",rowIndex
+  participant:rows[rowIndex]?.name||"",pupilId:rows[rowIndex]?.pupilId||null,rowIndex
  }:null,
  peek:(id,mode="one")=>{
   const m=(window.PSY_CATALOG||[]).find(x=>x.id===id);
@@ -1510,7 +1510,7 @@ window.PSY_MULTI_METHOD_BRIDGE={
    d.id==="lazarus-wcq50"?50:d.id==="razuvaeva-osr29"?29:null;
   return {method:m,rows:Array.isArray(active)?active:[],questions};
  },
- open:(id,{mode="one",participant="",score=true}={})=>{
+ open:(id,{mode="one",participant="",pupilId=null,score=true}={})=>{
   const m=(window.PSY_CATALOG||[]).find(x=>x.id===id);
   if(!m||window.PSY_READINESS&&!window.PSY_READINESS.canOpen(m))return {ok:false,reason:"Методика недоступна"};
   if(methodNow?.id!==id){
@@ -1523,6 +1523,11 @@ window.PSY_MULTI_METHOD_BRIDGE={
    calcMode=mode;
    rows=modeSnapshots[mode]||[{name:"",answers:[]}];
    modeSnapshots[mode]=rows;rowIndex=modeIndices[mode]||0;
+  }
+  if(pupilId&&mode==="class"){
+   const ix=rows.findIndex(r=>r.pupilId===pupilId);
+   if(ix<0)return {ok:false,reason:"Сначала добавьте сохраненный список класса в эту методику."};
+   rowIndex=ix;modeSnapshots[mode]=rows;modeIndices[mode]=ix;setTab(score?"score":"overview");return {ok:true};
   }
   const label=String(participant||"").trim().slice(0,120);
   if(!rows.length)rows.push({name:"",answers:[]});
@@ -1595,7 +1600,7 @@ window.PSY_PUPIL_BRIDGE={
   activeSavedAssessmentId=null;activeSavedAssessmentTitle="";
   methodSessions[methodNow.name]={rows,modeSnapshots,modeIndices,calcMode,rowIndex,savedModeRecords,socioBanks,socioActive};
   try{const u=new URL(location.href);if(u.searchParams.has("assessment")){u.searchParams.delete("assessment");history.replaceState(history.state,"",u.pathname+u.search+u.hash);}}catch(_){}
-  setTab("score");window.dispatchEvent(new Event("psy-assessment-dirty"));return {ok:true};
+  setTab("score");window.dispatchEvent(new Event("psy-assessment-dirty"));window.dispatchEvent(new CustomEvent("psy-pupil-selected",{detail:{mode}}));return {ok:true};
  }
 };
 

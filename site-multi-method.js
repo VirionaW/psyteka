@@ -6,8 +6,8 @@
  const api=()=>window.PSY_MULTI_METHOD_BRIDGE,cloud=()=>window.PSY_CLOUD;
  const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=x=>String(x||"").trim().toLocaleLowerCase("ru");
- const blank=()=>({id:null,updated_at:null,title:"Комплексное обследование",participant:"",mode:"one",methods:[],columns:[],notes:{},split:false,dirty:false});
- let state=blank(),picker=false,settings=false,busy=false,loading=false,sequence=0,savedPerson="";
+ const blank=()=>({id:null,updated_at:null,title:"Комплексное обследование",participant:"",pupilId:null,mode:"one",methods:[],columns:[],notes:{},split:false,dirty:false});
+ let state=blank(),picker=false,settings=false,busy=false,loading=false,sequence=0,savedPerson="",savedPupilId=null;
  const find=id=>api()?.methods()?.find(m=>m.id===id);
  const allowed=id=>!!find(id)&&(!window.PSY_READINESS||window.PSY_READINESS.canOpen(find(id)));
  const label=id=>{const m=find(id);return m?(window.PSY_SCHOOL_CARDS?.compose?.(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)?.title||m.name):String(id)};
@@ -15,7 +15,7 @@
  const current=()=>api()?.current();
  function prepare(){
   const m=current();if(!m||modal.hidden)return false;
-  if(!state.methods.includes(m.id)){if(!loading)state=blank();state.methods.push(m.id);addColumn(m.id);state.participant=m.participant||"";state.mode=m.mode||"one";}
+  if(!state.methods.includes(m.id)){if(!loading)state=blank();state.methods.push(m.id);addColumn(m.id);state.participant=m.participant||"";state.pupilId=m.pupilId||null;state.mode=m.mode||"one";}
   return true;
  }
  function status(msg,error=false){const el=modal.querySelector("#psyMultiStatus");if(el){el.textContent=msg;el.dataset.error=error?"true":"false";}}
@@ -55,10 +55,25 @@
   const methods=(api()?.methods()||[]).filter(m=>!state.methods.includes(m.id)&&norm([m.name,m.author,m.theme].join(" ")).includes(q)).slice(0,100);
   pop.querySelector("#psyMultiOptions").innerHTML=methods.map(m=>'<button type="button" data-multi-add="'+esc(m.id)+'" '+(!allowed(m.id)?'disabled title="Методика недоступна"':'')+'><strong>'+esc(label(m.id))+'</strong><small>'+esc(m.author||m.theme||"")+'</small></button>').join("")||'<p>Ничего не найдено</p>';
  }
- function open(id,score=true){
-  const res=api()?.open(id,{mode:state.mode,participant:state.participant,score});
-  if(!res?.ok)status(res?.reason||"Не удалось открыть методику",true);
+ let openSequence=0;
+ async function open(id,score=true){
+  const token=++openSequence,mode=state.mode,pupilId=state.pupilId;
+  if(pupilId&&mode==="one"){
+   try{
+    const incoming=await window.PSY_PUPILS.selection({pupilId});
+    if(token!==openSequence||state.pupilId!==pupilId||state.mode!==mode)return;
+    const opened=api()?.open(id,{mode,participant:"",score:false});
+    if(!opened?.ok)throw Error(opened?.reason||"Не удалось открыть методику");
+    const result=window.PSY_PUPIL_BRIDGE.apply(incoming,"one");
+    if(!result.ok)throw Error(result.reason);
+    if(!score)api()?.open(id,{mode,participant:"",score:false});
+    mount();
+   }catch(e){mount();status(e.message,true);}
+   return;
+  }
+  const res=api()?.open(id,{mode,participant:state.participant,pupilId,score});
   mount();
+  if(!res?.ok)status(res?.reason||"Не удалось открыть методику",true);
  }
  function add(id){
   if(!allowed(id)||state.methods.includes(id))return;
@@ -74,14 +89,14 @@
  function newCase(label="",confirmed=false){
   if(!confirmed&&state.dirty&&!confirm("Настройки таблицы не сохранены. Создать новый набор без них? Исходные ответы методик не будут удалены."))return;
   const methods=[...state.methods];state=blank();state.methods=methods;methods.forEach(addColumn);
-  state.participant=label;state.dirty=true;savedPerson="";
+  state.participant=label;state.dirty=true;savedPerson="";savedPupilId=null;
   const url=new URL(location.href);url.searchParams.delete("workspace");
   history.replaceState(history.state,"",url.pathname+url.search+url.hash);
   mount();status("Новый набор создан. Предыдущие ответы методик не удалены.");
  }
  function calculated(id){
   const found=api()?.peek(id,state.mode),rows=found?.rows||[];
-  const row=rows.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant))||
+  const row=state.pupilId?rows.find(r=>r.pupilId===state.pupilId):rows.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant))||
     (state.mode==="one"&&rows.length===1&&!rows[0].name?rows[0]:null);
   const d=window.PSY_FULL_METHODS?.[found?.method?.name];
   const scorer=window.PSY_MATCH_MSPSS;
@@ -102,9 +117,9 @@
  }
  function report(id){
   const m=api()?.peek(id,state.mode),people=m?.rows||[];
-  let row=people.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant));
-  if(!row&&state.mode==="one"&&people.length===1&&!people[0].name)row=people[0];
-  if(!row&&!state.participant&&current()?.id===id)row=people[current()?.rowIndex||0];
+  let row=state.pupilId?people.find(r=>r.pupilId===state.pupilId):people.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant));
+  if(!row&&!state.pupilId&&state.mode==="one"&&people.length===1&&!people[0].name)row=people[0];
+  if(!row&&!state.pupilId&&!state.participant&&current()?.id===id)row=people[current()?.rowIndex||0];
   const count=(Array.isArray(row?.answers)?row.answers:[]).filter(x=>x!==null&&x!==undefined&&x!=="").length;
   return {count,total:m?.questions||null};
  }
@@ -141,10 +156,10 @@
   if(!cloud()?.saveMultiWorkspace){status("Не удалось подключиться к личному кабинету",true);return;}
   busy=true;modal.querySelector("#psyMultiSave").textContent="Сохранение...";
   window.PSY_DRAFTS?.flush?.();
-  const data={id:state.id,updated_at:state.updated_at,title:state.title,participant_ref:state.participant,mode:state.mode,method_ids:[...state.methods],layout:{columns:state.columns.map(x=>({...x})),notes:{...state.notes},split:state.split}};
+  const data={id:state.id,updated_at:state.updated_at,title:state.title,participant_ref:state.participant,mode:state.mode,method_ids:[...state.methods],layout:{columns:state.columns.map(x=>({...x})),notes:{...state.notes},split:state.split,pupilId:state.pupilId}};
   try{
    const saved=await cloud().saveMultiWorkspace(data);
-   state.id=saved.id;state.updated_at=saved.updated_at;state.dirty=false;savedPerson=state.participant;
+   state.id=saved.id;state.updated_at=saved.updated_at;state.dirty=false;savedPerson=state.participant;savedPupilId=state.pupilId;
    const url=new URL(location.href);url.searchParams.set("workspace",saved.id);history.replaceState(history.state,"",url.pathname+url.search+url.hash);
    status("Набор сохранен в кабинете. Ответы методик хранятся отдельно.");
   }catch(e){status("Ошибка сохранения: "+String(e.message||"нет подключения"),true);}
@@ -168,7 +183,7 @@
   else if(b.dataset.multiOpen)open(b.dataset.multiOpen,true);
   else if(b.dataset.multiRemove)remove(b.dataset.multiRemove);
   else if(b.dataset.multiApply!==undefined){const c=current();if(c)open(c.id,true);}
-  else if(b.dataset.multiFromForm!==undefined){const c=current();if(c?.participant){state.participant=c.participant;mark();mount();}else status("В открытой форме участник пока не выбран",true);}
+  else if(b.dataset.multiFromForm!==undefined){const c=current();if(c?.participant){if(state.id&&(norm(c.participant)!==norm(savedPerson)||c.pupilId!==savedPupilId)){if(!confirm("Создать отдельный набор для выбранного ребенка?"))return;newCase(c.participant,true);}state.participant=c.participant;state.pupilId=c.pupilId||null;mark();mount();}else status("В открытой форме участник пока не выбран",true);}
   else if(b.dataset.multiSave!==undefined)void save();
   else if(b.dataset.multiNewCase!==undefined)newCase();
   else if(b.dataset.multiSettings!==undefined){settings=!settings;renderTable();}
@@ -183,19 +198,19 @@
   const el=event.target;
   if(el.id==="psyMultiSearch")renderOptions();
   else if(el.id==="psyMultiTitle"){state.title=el.value.slice(0,120);mark();}
-  else if(el.id==="psyMultiPerson"){state.participant=el.value.trim().slice(0,120);mark();}
+  else if(el.id==="psyMultiPerson"){state.participant=el.value.trim().slice(0,120);if(norm(state.participant)!==norm(savedPerson))state.pupilId=null;mark();}
   else if(el.dataset.multiNote!==undefined){state.notes[el.dataset.multiNote]=el.value;mark();}
   else if(el.dataset.multiTitle!==undefined){const c=state.columns.find(x=>x.id===el.dataset.multiTitle);if(c){c.title=el.value.slice(0,100);mark();}}
  });
  modal.addEventListener("change",event=>{
   const el=event.target;
   if(el.id==="psyMultiMode"){state.mode=el.value==="class"?"class":"one";mark();const c=current();if(c)open(c.id,true);}
-  else if(el.id==="psyMultiSelectChild"){state.participant=el.value;mark();const c=current();if(c)open(c.id,true);}
+  else if(el.id==="psyMultiSelectChild"){state.participant=el.value;state.pupilId=null;mark();const c=current();if(c)open(c.id,true);}
   else if(el.id==="psyMultiPerson"){
    if(state.id&&norm(state.participant)!==norm(savedPerson)){
     const label=state.participant;
     if(confirm("Для другого участника создать отдельный набор? Ответы и прежняя таблица сохранятся отдельно."))newCase(label,true);
-    else{state.participant=savedPerson;renderBar();}
+    else{state.participant=savedPerson;state.pupilId=savedPupilId;renderBar();}
    }
    renderTable();
   }
@@ -207,13 +222,13 @@
  function restore(saved){
   if(!saved||!Array.isArray(saved.method_ids))return;
   loading=true;state=blank();state.id=saved.id;state.updated_at=saved.updated_at;
-  state.title=String(saved.title||state.title).slice(0,120);state.participant=String(saved.participant_ref||"").slice(0,120);state.mode=saved.mode==="class"?"class":"one";
+  state.title=String(saved.title||state.title).slice(0,120);state.participant=String(saved.participant_ref||"").slice(0,120);state.mode=saved.mode==="class"?"class":"one";state.pupilId=typeof saved.layout?.pupilId==="string"?saved.layout.pupilId:null;
   state.methods=[...new Set(saved.method_ids.filter(allowed))].slice(0,16);
   state.columns=(Array.isArray(saved.layout?.columns)?saved.layout.columns:[]).filter(c=>c&&typeof c.id==="string"&&(c.custom||state.methods.includes(c.id))).map(c=>({id:c.id,title:String(c.title||"").slice(0,100),visible:c.visible!==false,custom:!!c.custom}));
   state.notes=saved.layout?.notes&&typeof saved.layout.notes==="object"&&!Array.isArray(saved.layout.notes)?{...saved.layout.notes}:{};
-  state.split=!!saved.layout?.split;state.dirty=false;savedPerson=state.participant;
+  state.split=!!saved.layout?.split;state.dirty=false;savedPerson=state.participant;savedPupilId=state.pupilId;
   state.methods.forEach(addColumn);
-  if(state.methods.length)api()?.open(state.methods[0],{mode:state.mode,participant:state.participant,score:false});
+  if(state.methods.length){if(state.pupilId)void open(state.methods[0],false);else api()?.open(state.methods[0],{mode:state.mode,participant:state.participant,score:false});}
   loading=false;mount();
   status("Набор загружен из кабинета. Ответы открывайте из облачных черновиков методик.");
  }
@@ -226,6 +241,12 @@
    const m=(api()?.methods()||[]).find(x=>allowed(x.id));if(m){api()?.open(m.id,{score:false});mount();showPicker(true);}
   }
  }
+ window.addEventListener("psy-pupil-selected",event=>{
+  const c=current();if(!c||!c.pupilId||event.detail?.mode!=="one")return;
+  if(state.pupilId===c.pupilId)return;
+  if(state.id&&state.pupilId!==c.pupilId)newCase(c.participant,true);
+  state.participant=c.participant;state.pupilId=c.pupilId;state.mode="one";mark();mount();
+ });
  window.PSY_MULTI_METHOD={mount,restore};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>void start(),{once:true});else void start();
 })();

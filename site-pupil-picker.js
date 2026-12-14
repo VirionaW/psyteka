@@ -12,7 +12,7 @@
   mode.add(new Option("Один ребенок","one"));mode.add(new Option("Весь класс","class"));mode.value=initial.mode==="class"?"class":"one";
   actions.className="psy-pupil-picker-actions";
   const add=button("Добавить в методику",()=>apply(false)),link=button("Связать текущую запись",()=>apply(true)),cancel=button("Отмена",()=>d.close());add.classList.add("primary");add.disabled=link.disabled=true;
-  const manage=dom("a","Управление списками");manage.href="/pupils";manage.target="_blank";manage.rel="noopener noreferrer";
+  const manage=dom("a","Управление списками");manage.href="/pupils.html";manage.target="_blank";manage.rel="noopener noreferrer";
   actions.append(add,link,cancel);f.append(dom("h3","Выбрать ребенка или класс"),msg,mode,group,search,person,actions,manage);d.append(f);document.body.append(d);
   f.onsubmit=e=>e.preventDefault();d.onclose=()=>{d.remove();if(dialog===d)dialog=null;};d.showModal();
   let classes=[],pupils=[];
@@ -34,8 +34,8 @@
   const state=window.PSY_PUPIL_BRIDGE?.state(),host=document.getElementById("modalBody");
   if(!state||!host||!["score","processing"].includes(state.tab)||host.querySelector(".psy-pupil-toolbar"))return;
   const bar=dom("div");bar.className="psy-pupil-toolbar";bar.append(button("Выбрать ребенка / класс",pick));
-  const link=dom("a","Дети и классы");link.href="/pupils";link.target="_blank";link.rel="noopener noreferrer";bar.append(link);
-  if(state.pupilId){const a=dom("a","Профиль ребенка");a.href="/pupils?"+new URLSearchParams({pupil:state.pupilId});a.target="_blank";a.rel="noopener noreferrer";bar.append(a);}
+  const link=dom("a","Дети и классы");link.href="/pupils.html";link.target="_blank";link.rel="noopener noreferrer";bar.append(link);
+  if(state.pupilId){const a=dom("a","Профиль ребенка");a.href="/pupils.html?"+new URLSearchParams({pupil:state.pupilId});a.target="_blank";a.rel="noopener noreferrer";bar.append(a);}
   if(!["cpSaveBottom","mspssSaveBottom","psySocSaveBottom"].some(id=>{const b=document.getElementById(id);return b&&!b.hidden&&!b.closest("[hidden]");}))bar.append(button("Сохранить в профиль",()=>window.PSY_PUPIL_BRIDGE.save()));
   host.prepend(bar);
  }
