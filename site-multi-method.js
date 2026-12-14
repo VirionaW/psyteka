@@ -195,10 +195,24 @@
   finally{busy=false;const btn=modal.querySelector("#psyMultiSave");if(btn)btn.textContent=state.dirty?"Сохранить набор *":"Сохранить набор";}
  }
  function csv(x){let t=String(x??"");if(/^[=+@-]/.test(t.trimStart()))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+ function exportValue(c){
+  if(c.custom)return value(c.id);
+  const z=calculated(c.id),d=window.PSY_FULL_METHODS?.[find(c.id)?.name],r=report(c.id);
+  const pieces=["Заполнено: "+r.count+(r.total?" из "+r.total:"")];
+  if(z){
+   if(d?.id==="cdi-27"&&Number.isFinite(z.raw))pieces.push("Сырой балл: "+z.raw);
+   else if(d?.workflow==="phillips58"&&Number.isFinite(z.percent))pieces.push("Школьная тревожность: "+Math.round(z.percent)+"%");
+   else if(d?.id==="razuvaeva-osr29"&&Number.isFinite(z.overallScore))pieces.push("Сумма: "+z.overallScore);
+   if(Array.isArray(z.scales))for(const scale of z.scales.slice(0,12))
+    if(Number.isFinite(scale.raw))pieces.push(String(scale.name||"Шкала")+": "+scale.raw+(Number.isFinite(scale.max)?"/"+scale.max:""));
+  }
+  if(value(c.id))pieces.push("Комментарий: "+value(c.id));
+  return pieces.join("; ");
+ }
  function exportCsv(){
   const cols=visible();if(!cols.length){status("Нет видимых колонок",true);return;}
   const headings=["Участник",...cols.map(c=>c.title||label(c.id)),"Число внесенных ответов"].map(csv).join(";");
-  const body=[state.participant,...cols.map(c=>value(c.id)),cols.filter(c=>!c.custom).map(c=>label(c.id)+": "+report(c.id).count).join("; ")].map(csv).join(";");
+  const body=[state.participant,...cols.map(exportValue),cols.filter(c=>!c.custom).map(c=>label(c.id)+": "+report(c.id).count).join("; ")].map(csv).join(";");
   const blob=new Blob(["\ufeff",headings,"\r\n",body,"\r\n"],{type:"text/csv;charset=utf-8"});
   const link=document.createElement("a"),uri=URL.createObjectURL(blob);link.href=uri;link.download="metolaria_multi_methods.csv";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(uri),1200);
  }
