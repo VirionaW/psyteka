@@ -195,11 +195,11 @@
   if(error)throw error;
  }
  function assertDraftRoster(previous,next){
-  const key=r=>String(r?.name||"").trim().toLocaleLowerCase("ru");
+  const key=r=>r?.pupilId?"id:"+r.pupilId:"name:"+String(r?.name||"").trim().toLocaleLowerCase("ru");
   const count=r=>(r?.answers||[]).filter(v=>v!==null&&v!==undefined&&v!=="").length;
   const remaining=(next.rows||[]).slice();
   for(const person of previous?.rows||[]){
-   const name=key(person);if(!name&&!count(person))continue;
+   const name=key(person);if(name==="name:"&&!count(person))continue;
    const index=remaining.findIndex(r=>key(r)===name);
    if(index<0)throw Error("В облачном черновике другой список участников. Сохраните текущий класс отдельным результатом в профиль. Старый черновик не перезаписан.");
    const candidate=remaining.splice(index,1)[0];
@@ -216,7 +216,7 @@
   const owner=user.id,mode=safe.calcMode,table=()=>client.from("psy_assessment_drafts");
   const prior=await table().select("snapshot,updated_at").eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode).maybeSingle();
   if(prior.error)throw prior.error;
-  if(prior.data&&mode==="class")assertDraftRoster(prior.data.snapshot,safe);
+  if(prior.data&&(mode==="class"||prior.data.snapshot?.rows?.some(r=>r.pupilId)||safe.rows.some(r=>r.pupilId)))assertDraftRoster(prior.data.snapshot,safe);
   const updated_at=new Date().toISOString();
   if(prior.data){
    const write=await table().update({snapshot:safe,updated_at}).eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode)

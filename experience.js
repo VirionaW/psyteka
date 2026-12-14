@@ -129,6 +129,8 @@ async function saveCurrentAssessment(){
      "10000000-1000-4000-8000-100000000000".replace(/[018]/g,n=>(Number(n)^crypto.getRandomValues(new Uint8Array(1))[0]&(15>>Number(n)/4)).toString(16));
    }
    const title=name.value.trim();
+   const linkedRows=[...rows,...(isSocioMethod()?Object.values(socioBanks).flatMap(b=>b.rows||[]):[])];
+   if(linkedRows.some(r=>r.pupilId&&String(r.name||"").trim()!==String(r.pupilNameAtSelection||"").trim()))throw Error("Имя связанного ребенка изменено. Верните исходное имя в строке или создайте новую запись, чтобы не смешать результаты.");
    const snapshotRows=rows.map(r=>({...r,answers:Array.isArray(r.answers)?r.answers.slice():[]}));
    const baseline=JSON.stringify(snapshotRows);
    const socSaved=isSocioMethod()&&originalMode==="class"?JSON.parse(JSON.stringify(socSnapshot())):null;
@@ -1551,6 +1553,52 @@ window.PSY_MULTI_METHOD_BRIDGE={
  }
 };
 
+/* Stable pupil identifiers travel with row snapshots. */
+window.PSY_PUPIL_BRIDGE={
+ state:()=>methodNow?{method:methodNow.id,mode:calcMode,tab:tabNow,rowIndex,pupilId:rows[rowIndex]?.pupilId||null}:null,
+ save:()=>saveCurrentAssessment(),
+ apply:(incoming,mode,attach=false,expected=null)=>{
+  const fail=reason=>({ok:false,reason});
+  if(!methodNow||!DETAILS[methodNow.name]||window.PSY_GUIDE_STANDARD?.selectionUnsupported(methodNow.name))return fail("Для этой версии методики обработка недоступна.");
+  if(expected&&(expected.method!==methodNow.id||expected.mode!==calcMode||expected.rowIndex!==rowIndex))return fail("Текущая запись изменилась. Откройте выбор заново.");
+  if(!Array.isArray(incoming)||!incoming.length||incoming.length>300)return fail("Нет участников для переноса.");
+  const dirty=r=>Object.entries(r||{}).some(([k,v])=>k==="answers"?Array.isArray(v)&&v.some(a=>a!==null&&a!==undefined&&a!==""):k==="name"?Boolean(String(v||"").trim()):!["schoolGrade","attendance","ageYears","sex","socioId","bullyId","socioVariant"].includes(k)&&v!=null&&JSON.stringify(v)!=="[]"&&JSON.stringify(v)!=="{}"&&v!=="");
+  const normalize=s=>String(s||"").trim().toLocaleLowerCase("ru");
+  if(attach){
+   if(incoming.length!==1||!rows[rowIndex]||!normalize(rows[rowIndex].name))return fail("Сначала выберите заполненную строку ребенка.");
+   const p=incoming[0],r=rows[rowIndex];
+   if(r.pupilId&&r.pupilId!==p.pupilId)return fail("Эта строка уже относится к другому профилю.");
+   if(normalize(r.name)!==normalize(p.name))return fail("Имя в текущей строке не совпадает с выбранным профилем.");
+   if(rows.some((x,i)=>i!==rowIndex&&x.pupilId===p.pupilId))return fail("Этот ребенок уже связан с другой строкой.");
+   if(!confirm("Связать текущую строку с выбранным профилем? Ответы останутся прежними. После этого сохраните результат."))return fail("Связывание отменено.");
+   r.pupilId=p.pupilId;r.pupilNameAtSelection=r.name;
+   setTab("score");window.dispatchEvent(new Event("psy-assessment-dirty"));return {ok:true};
+  }
+  if(mode!=="one"&&mode!=="class")return fail("Неверный режим.");
+  const target=mode===calcMode?rows:modeSnapshots[mode]||[];
+  const saved=savedModeRecords[mode]||{};
+  if(target.length===incoming.length&&target.every((r,i)=>r.pupilId===incoming[i].pupilId)){
+   if(mode!==calcMode){modeSnapshots[calcMode]=rows;modeIndices[calcMode]=rowIndex;calcMode=mode;rows=target;rowIndex=modeIndices[mode]||0;activeSavedAssessmentId=saved.id||null;activeSavedAssessmentTitle=saved.title||"";}
+   setTab("score");return {ok:true};
+  }
+  // Existing named results may be replaced in the working view only when
+  // their saved snapshot is unchanged; unsaved answers are never discarded.
+  const bankDirty=isSocioMethod()&&mode==="class"&&Object.values(socioBanks).some(b=>b.rows?.some(dirty));
+  const unchanged=saved.id&&saved.baseline===JSON.stringify(target)&&(!bankDirty||(calcMode==="class"&&saved.socioBaseline===JSON.stringify(socSnapshot())));
+  if((target.some(dirty)||bankDirty)&&!unchanged)return fail("В этой методике уже есть список или ответы. Сначала сохраните текущий результат отдельно. Ничего не заменено.");
+  window.PSY_DRAFTS?.flush?.();
+  modeSnapshots[calcMode]=rows;modeIndices[calcMode]=rowIndex;
+  calcMode=mode;rows=incoming.map(r=>({...r,answers:[]}));rowIndex=0;
+  if(isSocioMethod()&&mode==="class"){socioBanks={};socRestore({active:socioActive,banks:{[socioActive]:{rows,index:0}}});}
+  modeSnapshots[mode]=rows;modeIndices[mode]=0;
+  savedModeRecords[mode]={id:null,title:"",baseline:null,socioBaseline:null};
+  activeSavedAssessmentId=null;activeSavedAssessmentTitle="";
+  methodSessions[methodNow.name]={rows,modeSnapshots,modeIndices,calcMode,rowIndex,savedModeRecords,socioBanks,socioActive};
+  try{const u=new URL(location.href);if(u.searchParams.has("assessment")){u.searchParams.delete("assessment");history.replaceState(history.state,"",u.pathname+u.search+u.hash);}}catch(_){}
+  setTab("score");window.dispatchEvent(new Event("psy-assessment-dirty"));return {ok:true};
+ }
+};
+
 // Shared read/write bridge for private, version-tolerant drafts.
 window.PSY_DRAFT_BRIDGE={
  get:()=>methodNow?{methodName:methodNow.name,snapshot:{
@@ -1655,6 +1703,15 @@ async function openRequestedLibraryMethod(){
  if(window.PSY_READINESS&&!window.PSY_READINESS.canOpen(found))return;
  if(!requestedMethodOpened||document.querySelector("#modal")?.hidden){openMethod(found);requestedMethodOpened=true;}
  if(!assessment){
+  if(q.has("pupil")||q.has("classId")){
+   try{
+    if(methodNow?.id!==found.id||!window.PSY_PUPIL_BRIDGE||!window.PSY_PUPILS)throw Error("Эта методика пока не подключена к общему выбору детей.");
+    const incoming=await window.PSY_PUPILS.selection({pupilId:q.get("pupil"),classId:q.get("classId")});
+    const result=window.PSY_PUPIL_BRIDGE.apply(incoming,q.has("classId")?"class":"one");
+    if(!result.ok)throw Error(result.reason);
+   }catch(e){alert(e.message);}
+   return;
+  }
   const draftMode=q.get("draft");
   if(["one","class"].includes(draftMode)){
    calcMode=draftMode;rows=modeSnapshots[draftMode];rowIndex=modeIndices[draftMode]||0;
@@ -1671,6 +1728,15 @@ async function openRequestedLibraryMethod(){
   calcMode=data.snapshot.calcMode;rows=data.snapshot.rows.length?data.snapshot.rows:[{name:"",answers:[]}];
   rowIndex=Math.max(0,Math.min(rows.length-1,data.snapshot.rowIndex));
   if(isSocioMethod())socRestore(data.snapshot.sociometryVariants);
+  const requestedPupil=q.get("pupil");
+  if(requestedPupil){
+   let ix=rows.findIndex(r=>r.pupilId===requestedPupil);
+   if(ix<0&&isSocioMethod()&&calcMode==="class"){
+    const bank=Object.entries(socioBanks).find(([,b])=>b.rows?.some(r=>r.pupilId===requestedPupil));
+    if(bank){socioActive=bank[0];rows=bank[1].rows;ix=rows.findIndex(r=>r.pupilId===requestedPupil);}
+   }
+   if(ix>=0)rowIndex=ix;else alert("В этом сохранении не найдена связанная строка ребенка.");
+  }
   savedModeRecords[calcMode]={id:data.id,title:data.title,baseline:JSON.stringify(rows),
     socioBaseline:isSocioMethod()?JSON.stringify(socSnapshot()):null};
   modeSnapshots[calcMode]=rows;modeIndices[calcMode]=rowIndex;
