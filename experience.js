@@ -1525,9 +1525,23 @@ window.PSY_MULTI_METHOD_BRIDGE={
    modeSnapshots[mode]=rows;rowIndex=modeIndices[mode]||0;
   }
   if(pupilId&&mode==="class"){
-   const ix=rows.findIndex(r=>r.pupilId===pupilId);
-   if(ix<0)return {ok:false,reason:"Сначала добавьте сохраненный список класса в эту методику."};
-   rowIndex=ix;modeSnapshots[mode]=rows;modeIndices[mode]=ix;setTab(score?"score":"overview");return {ok:true};
+   const label=String(participant||"").trim().slice(0,120);
+   let ix=rows.findIndex(r=>r.pupilId===pupilId);
+   if(ix<0){
+    // Identical names may belong to different pupils. Never attach a pupil
+    // to an already filled, unlinked row just by matching the display name.
+    const normalized=x=>String(x||"").trim().toLocaleLowerCase("ru");
+    if(label&&rows.some(r=>normalized(r.name)===normalized(label)&&r.pupilId!==pupilId&&
+      (r.pupilId||(r.answers||[]).some(a=>a!==null&&a!==undefined&&a!==""))))
+     return {ok:false,reason:"В списке уже есть запись с таким именем. Уточните ребенка и свяжите прежние ответы вручную, чтобы не смешать результаты."};
+    ix=rows.findIndex(r=>!r.pupilId&&!String(r.name||"").trim()&&!(r.answers||[]).some(a=>a!==null&&a!==undefined&&a!==""));
+    if(ix<0){rows.push({name:label,pupilId,pupilNameAtSelection:label,answers:[]});ix=rows.length-1}
+    else Object.assign(rows[ix],{name:label,pupilId,pupilNameAtSelection:label});
+   }
+   rowIndex=ix;modeSnapshots[mode]=rows;modeIndices[mode]=ix;
+   setTab(score?"score":"overview");
+   window.dispatchEvent(new Event("psy-assessment-dirty"));
+   return {ok:true};
   }
   const label=String(participant||"").trim().slice(0,120);
   if(!rows.length)rows.push({name:"",answers:[]});
