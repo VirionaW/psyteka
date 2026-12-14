@@ -71,8 +71,8 @@
   state.methods=state.methods.filter(x=>x!==id);state.columns=state.columns.filter(c=>c.id!==id);delete state.notes[id];mark();
   if(current()?.id===id)open(state.methods[0],true);else mount();
  }
- function newCase(label=""){
-  if(state.dirty&&!confirm("Настройки таблицы не сохранены. Создать новый набор без них? Исходные ответы методик не будут удалены."))return;
+ function newCase(label="",confirmed=false){
+  if(!confirmed&&state.dirty&&!confirm("Настройки таблицы не сохранены. Создать новый набор без них? Исходные ответы методик не будут удалены."))return;
   const methods=[...state.methods];state=blank();state.methods=methods;methods.forEach(addColumn);
   state.participant=label;state.dirty=true;savedPerson="";
   const url=new URL(location.href);url.searchParams.delete("workspace");
@@ -173,7 +173,7 @@
   else if(el.id==="psyMultiPerson"){
    if(state.id&&norm(state.participant)!==norm(savedPerson)){
     const label=state.participant;
-    if(confirm("Для другого участника создать отдельный набор? Ответы и прежняя таблица сохранятся отдельно."))newCase(label);
+    if(confirm("Для другого участника создать отдельный набор? Ответы и прежняя таблица сохранятся отдельно."))newCase(label,true);
     else{state.participant=savedPerson;renderBar();}
    }
    renderTable();
