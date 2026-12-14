@@ -7,7 +7,8 @@
  const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=x=>String(x||"").trim().toLocaleLowerCase("ru");
  const blank=()=>({id:null,updated_at:null,title:"Комплексное обследование",participant:"",pupilId:null,mode:"one",methods:[],columns:[],notes:{},split:false,dirty:false});
- let state=blank(),picker=false,settings=false,busy=false,loading=false,sequence=0,savedPerson="",savedPupilId=null;
+ let state=blank(),picker=false,settings=false,busy=false,loading=false,sequence=0,savedPerson="",savedPupilId=null,pendingPerson=null;
+ const caseCache=new Map();
  const find=id=>api()?.methods()?.find(m=>m.id===id);
  const allowed=id=>!!find(id)&&(!window.PSY_READINESS||window.PSY_READINESS.canOpen(find(id)));
  const label=id=>{const m=find(id);return m?(window.PSY_SCHOOL_CARDS?.compose?.(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)?.title||m.name):String(id)};
@@ -115,6 +116,34 @@
     (scales.length?'<details><summary>Баллы по шкалам</summary><ul>'+
       scales.slice(0,12).map(x=>'<li>'+esc(x.name||"Шкала")+': '+esc(x.raw)+(Number.isFinite(x.max)?' / '+esc(x.max):'')+'</li>').join("")+'</ul></details>':"");
  }
+
+ function personKey(name,id){
+  return id?"pupil:"+id: norm(name)?"label:"+norm(name):"";
+ }
+ function changeParticipant(name,id=null,mode=state.mode){
+  const nextName=String(name||"").trim().slice(0,120),nextId=id||null;
+  const before=personKey(state.participant,state.pupilId),after=personKey(nextName,nextId);
+  if(before!==after){
+   if(before)caseCache.set(before,JSON.parse(JSON.stringify(state)));
+   const previous=state,copy=after&&caseCache.get(after);
+   if(copy)state=JSON.parse(JSON.stringify(copy));
+   else{
+    state=blank();state.title=previous.title;
+    state.methods=previous.methods.slice();
+    state.columns=previous.columns.map(c=>({...c}));
+    state.split=previous.split;
+    state.dirty=true;
+   }
+   const url=new URL(location.href);
+   if(state.id)url.searchParams.set("workspace",state.id);else url.searchParams.delete("workspace");
+   history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+  }
+  state.participant=nextName;state.pupilId=nextId;
+  state.mode=mode==="class"?"class":"one";
+  pendingPerson=null;
+  if(before!==after)mark();
+  mount();
+ }
  function report(id){
   const m=api()?.peek(id,state.mode),people=m?.rows||[];
   let row=state.pupilId?people.find(r=>r.pupilId===state.pupilId):people.find(r=>norm(r.name)&&norm(r.name)===norm(state.participant));
@@ -184,7 +213,7 @@
   else if(b.dataset.multiRemove)remove(b.dataset.multiRemove);
   else if(b.dataset.multiApply!==undefined){const c=current();if(c)open(c.id,true);}
   else if(b.dataset.multiPickPupil!==undefined){if(window.PSY_PUPIL_PICKER?.open)void window.PSY_PUPIL_PICKER.open();else status("Список детей пока недоступен. Проверьте вход в кабинет.",true);}
-  else if(b.dataset.multiFromForm!==undefined){const c=current();if(c?.participant){if(state.id&&(norm(c.participant)!==norm(savedPerson)||c.pupilId!==savedPupilId)){if(!confirm("Создать отдельный набор для выбранного ребенка?"))return;newCase(c.participant,true);}state.participant=c.participant;state.pupilId=c.pupilId||null;mark();mount();}else status("В открытой форме участник пока не выбран",true);}
+  else if(b.dataset.multiFromForm!==undefined){const c=current();if(c?.participant){changeParticipant(c.participant,c.pupilId||null,c.mode);}else status("В открытой форме участник пока не выбран",true);}
   else if(b.dataset.multiSave!==undefined)void save();
   else if(b.dataset.multiNewCase!==undefined)newCase();
   else if(b.dataset.multiSettings!==undefined){settings=!settings;renderTable();}
@@ -199,7 +228,7 @@
   const el=event.target;
   if(el.id==="psyMultiSearch")renderOptions();
   else if(el.id==="psyMultiTitle"){state.title=el.value.slice(0,120);mark();}
-  else if(el.id==="psyMultiPerson"){state.participant=el.value.trim().slice(0,120);if(norm(state.participant)!==norm(savedPerson))state.pupilId=null;mark();}
+  else if(el.id==="psyMultiPerson"){pendingPerson=el.value.trim().slice(0,120);}
   else if(el.dataset.multiNote!==undefined){state.notes[el.dataset.multiNote]=el.value;mark();}
   else if(el.dataset.multiTitle!==undefined){const c=state.columns.find(x=>x.id===el.dataset.multiTitle);if(c){c.title=el.value.slice(0,100);mark();}}
  });
@@ -209,19 +238,12 @@
   else if(el.id==="psyMultiSelectChild"){
    const option=el.selectedOptions?.[0],name=String(option?.dataset?.pupilName||"").trim(),id=option?.dataset?.pupilId||null;
    if(!name)return;
-   if(state.id&&(norm(name)!==norm(savedPerson)||id!==savedPupilId)){
-    if(!confirm("Для выбранного ребенка создать отдельный набор? Предыдущие результаты и таблица останутся.")){renderBar();return;}
-    newCase(name,true);
-   }
-   state.participant=name;state.pupilId=id;mark();const c=current();if(c)void open(c.id,true);
+   changeParticipant(name,id,"class");
+   const c=current();if(c)void open(c.id,true);
   }
   else if(el.id==="psyMultiPerson"){
-   if(state.id&&norm(state.participant)!==norm(savedPerson)){
-    const label=state.participant;
-    if(confirm("Для другого участника создать отдельный набор? Ответы и прежняя таблица сохранятся отдельно."))newCase(label,true);
-    else{state.participant=savedPerson;state.pupilId=savedPupilId;renderBar();}
-   }
-   renderTable();
+   if(pendingPerson!==null)changeParticipant(pendingPerson,null,state.mode);
+   else renderTable();
   }
   else if(el.dataset.multiVisible!==undefined){const c=state.columns.find(x=>x.id===el.dataset.multiVisible);if(c){c.visible=el.checked;mark();renderTable();}}
   else if(el.dataset.multiTitle!==undefined)renderTable();
@@ -252,9 +274,8 @@
  }
  window.addEventListener("psy-pupil-selected",event=>{
   const c=current();if(!c||!c.pupilId||!["one","class"].includes(event.detail?.mode))return;
-  if(state.pupilId===c.pupilId)return;
-  if(state.id&&state.pupilId!==c.pupilId)newCase(c.participant,true);
-  state.participant=c.participant;state.pupilId=c.pupilId;state.mode=event.detail.mode;mark();mount();
+  if(state.pupilId===c.pupilId&&state.mode===event.detail.mode)return;
+  changeParticipant(c.participant,c.pupilId,event.detail.mode);
  });
  window.PSY_MULTI_METHOD={mount,restore};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>void start(),{once:true});else void start();
