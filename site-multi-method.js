@@ -101,6 +101,7 @@
     (state.mode==="one"&&rows.length===1&&!rows[0].name?rows[0]:null);
   const d=window.PSY_FULL_METHODS?.[found?.method?.name];
   const scorer=window.PSY_MATCH_MSPSS;
+  if(row&&d?.workflow==="williamsCapB50")return window.PSY_CAPB?.score(row.answers)||null;
   if(!row||!d||!scorer?.supports?.(d))return null;
   try{const z=scorer.scoring(d,row);return z?.complete?z:null;}catch(_){return null;}
  }
@@ -108,6 +109,7 @@
   const z=calculated(id),d=window.PSY_FULL_METHODS?.[find(id)?.name];
   if(!z)return "";
   let main="Расчет выполнен";
+  if(d?.workflow==="williamsCapB50"&&Number.isFinite(z.raw))main="Общий балл креативности: "+z.raw+" из 100";
   if(d?.id==="cdi-27"&&Number.isFinite(z.raw))main="Сырой балл: "+z.raw+" из 54";
   else if(d?.workflow==="phillips58"&&Number.isFinite(z.percent))main="Школьная тревожность: "+Math.round(z.percent)+"%";
   else if(d?.id==="razuvaeva-osr29"&&Number.isFinite(z.overallScore))main="Сумма ответов: "+z.overallScore+" из 29";
