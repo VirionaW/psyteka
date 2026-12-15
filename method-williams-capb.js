@@ -29,7 +29,7 @@
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const d={id:ID,workflow:"williamsCapB50",calculator:true,author:"Ф. Вильямс (1980); адаптация Е. Е. Туник (2003)",age:"С 5 класса (10-11 лет); нормы 11-16 лет",kind:"Опросник самооценки",count:"50 утверждений, 4 шкалы",goal:"Исследование субъективной выраженности личностных характеристик, связанных с креативностью.",instructions:"Обследуемый самостоятельно оценивает соответствие каждого утверждения своим представлениям о себе. Выбирает один из четырех ответов, без правильных и неправильных вариантов. Жесткого лимита времени нет.",scoring:"Совпадение с ключом: 2 балла; оба прочих содержательных ответа: 1 балл; «Не знаю»: -1 балл. Сумма четырех шкал – общий сырой балл. Пропущенный ответ не заменяется нулем.",interpret:"Результат характеризует самооценку творческих особенностей, а не объективную одаренность. Учитывайте возраст, контекст и другие части батареи CAP. Российские средние и стандартные отклонения получены на выборке 356 детей 11-16 лет.",source:SOURCE,sourceVersion:"Е. Е. Туник, Модифицированные креативные тесты Вильямса, 2003, с. 21-25, 50-51, 63-64",officialBlank:BOOK+"#page=25",questions:Array.from({length:50},(_,i)=>"Утверждение "+(i+1)),options:OPT,scaleLabels:S.map(s=>s.name).concat("Общий балл креативности")};
  window.PSY_FULL_METHODS[NAME]=d;
- const style=document.createElement("style");style.textContent=".psy-capb{display:grid;gap:14px}.psy-capb .capb-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:7px}.psy-capb .capb-answers label{display:grid;gap:4px;padding:8px;border:1px solid #d5dfda;border-radius:6px;min-width:0}.psy-capb .capb-answers input{width:100%;min-width:0;text-align:center;padding:6px;box-sizing:border-box}.psy-capb .capb-answers .missing{border-color:#d6a36a}.psy-capb .capb-actions,.psy-capb .capb-legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.psy-capb .capb-panel{padding:12px;border:1px solid #d5dfda;border-radius:10px;min-width:0}.psy-capb .capb-panel h3{margin-top:0}.psy-capb .capb-state{color:#a65a16;font-weight:600}.psy-capb .capb-state.ready{color:#267448}.psy-capb table,.capb-table{border-collapse:collapse;width:100%;font-size:14px}.psy-capb td,.psy-capb th,.capb-table td,.capb-table th{border:1px solid #d5dfda;padding:7px;text-align:left}.psy-capb .capb-scroll{overflow:auto}.psy-capb .capb-progress{height:5px;background:#dfe7e2;border-radius:4px;overflow:hidden}.psy-capb .capb-progress i{height:100%;display:block;background:#448365}.psy-capb .capb-legend span{font-size:13px;border:1px solid #d5dfda;padding:5px 8px;border-radius:5px}.psy-capb textarea{width:100%;box-sizing:border-box}.psy-capb .capb-table td:first-child{min-width:135px}.psy-capb .capb-actions .btn{white-space:normal}@media(max-width:500px){.psy-capb .capb-answers{grid-template-columns:repeat(5,minmax(0,1fr))}.psy-capb .capb-answers label{padding:4px}.psy-capb .capb-legend{gap:4px}}";document.head.append(style);
+ const style=document.createElement("style");style.textContent=".psy-capb{display:grid;gap:14px}.psy-capb .capb-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:7px}.psy-capb .capb-answers label{display:grid;gap:4px;padding:8px;border:1px solid #d5dfda;border-radius:6px;min-width:0}.psy-capb .capb-answers input{width:100%;min-width:0;text-align:center;padding:6px;box-sizing:border-box}.psy-capb .capb-answers .missing{border-color:#d6a36a}.psy-capb .capb-actions,.psy-capb .capb-legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.psy-capb .capb-panel{padding:12px;border:1px solid #d5dfda;border-radius:10px;min-width:0}.psy-capb .capb-panel h3{margin-top:0}.psy-capb .capb-state{color:#a65a16;font-weight:600}.psy-capb .capb-state.ready{color:#267448}.psy-capb table,.capb-table{border-collapse:collapse;width:100%;font-size:14px}.psy-capb td,.psy-capb th,.capb-table td,.capb-table th{border:1px solid #d5dfda;padding:7px;text-align:left}.psy-capb .capb-scroll{overflow:auto}.psy-capb .capb-progress{height:5px;background:#dfe7e2;border-radius:4px;overflow:hidden}.psy-capb .capb-progress i{height:100%;display:block;background:#448365}.psy-capb .capb-legend span{font-size:13px;border:1px solid #d5dfda;padding:5px 8px;border-radius:5px}.psy-capb textarea{width:100%;box-sizing:border-box}.psy-capb .capb-table td:first-child{min-width:135px}.psy-capb .capb-actions .btn{white-space:normal}@media(max-width:500px){.psy-capb .capb-answers{grid-template-columns:repeat(5,minmax(0,1fr))}.psy-capb .capb-answers label{padding:4px}.psy-capb .capb-legend{gap:4px}}";style.textContent+=".psy-capb .capb-input-modes{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.psy-capb .capb-answers.words{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.psy-capb .capb-answers.words input{text-align:left}.psy-capb .capb-answers input[aria-invalid=true]{border:1px solid #a34a24}@media(max-width:500px){.psy-capb .capb-answers.words{grid-template-columns:repeat(2,minmax(0,1fr))}}";document.head.append(style);
  const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+'</a>';
  function blankHtml(){
   const header='<th>№</th><th>Да</th><th>Отчасти</th><th>Нет</th><th>Не знаю</th>';
@@ -56,29 +56,97 @@
   const showNorm=knownAge(row);
   return '<p class="capb-state ready" role="status">Результат рассчитан</p><h3>Общий балл креативности: '+z.raw+' из 100</h3><div class="capb-scroll"><table class="capb-table"><thead><tr><th>Шкала</th><th>Балл</th><th>Максимум</th>'+(showNorm?'<th>Среднее выборки</th><th>z</th>':'')+'<th>Содержание показателя</th></tr></thead><tbody>'+z.scales.map(s=>'<tr><td>'+s.name+'</td><td>'+s.raw+'</td><td>'+s.max+'</td>'+(showNorm?'<td>'+s.mean.toFixed(1).replace(".",",")+'</td><td>'+norm(s.raw,s.mean,s.sd)+'</td>':'')+'<td>'+esc(s.description)+'</td></tr>').join("")+'<tr><th>Итого</th><th>'+z.raw+'</th><th>100</th>'+(showNorm?'<td>67,6</td><td>'+norm(z.raw,67.6,16)+'</td>':'')+'<td></td></tr></tbody></table></div><p>Ответов «Не знаю»: '+z.unknown+'. '+(showNorm?'Сопоставление с российской выборкой 11-16 лет (n = 356). z – отклонение от среднего в стандартных отклонениях.':'Для сопоставления с нормами укажите возраст 11-16 лет.')+'</p><p>'+esc(d.interpret)+'</p>';
  }
+ // Display encoding is independent of the stored canonical 1-4 answer codes.
+ const WORDS=["Да","Может быть","Нет","Не знаю"];
+ const MODES=[["words","Словами"],["zero","Цифрами 0-3"],["one","Цифрами 1-4"]];
+ let entryMode="words";
+ function decode(v,mode){
+  const t=String(v??"").trim().toLocaleLowerCase("ru").replace(/\s+/g," ");
+  if(!t)return null;
+  if(mode==="zero")return /^[0-3]$/.test(t)?Number(t)+1:null;
+  if(mode==="one")return /^[1-4]$/.test(t)?Number(t):null;
+  const aliases=[["да","в основном верно","верно"],["может быть","отчасти верно","отчасти","частично верно"],["нет"],["не знаю"]];
+  const i=aliases.findIndex(a=>a.includes(t));return i<0?null:i+1;
+ }
+ function encode(v,mode){
+  if(!valid(v))return "";
+  return mode==="words"?WORDS[Number(v)-1]:String(Number(v)-(mode==="zero"?1:0));
+ }
+ function legend(mode){
+  return WORDS.map((v,i)=>'<span><b>'+esc(mode==="words"?v:String(i+(mode==="one"?1:0)))+'</b>'+(mode==="words"?"":" "+esc(v))+'</span>').join("");
+ }
+ function answerFields(a,mode){
+  return Array.from({length:50},(_,i)=>'<label class="'+(valid(a[i])?"":"missing")+'"><span>№ '+(i+1)+'</span><input type="text" '+(mode==="words"?'list="capbWordOptions" autocomplete="off" placeholder="Ответ"':'inputmode="numeric" maxlength="1" autocomplete="off" placeholder="'+(mode==="zero"?"0-3":"1-4")+'"')+' data-capb-answer="'+i+'" aria-label="Ответ '+(i+1)+'" value="'+esc(encode(a[i],mode))+'"></label>').join("");
+ }
+ function parsePaste(text,mode){
+  const t=String(text??"").trim();if(!t)return null;
+  let parts;
+  if(mode==="words")parts=t.split(/[;\t,\r\n]+/).map(x=>x.trim()).filter(Boolean);
+  else {const raw=t.replace(/[\s,;]+/g,"");if(!/^\d+$/.test(raw))return null;parts=[...raw];}
+  const out=parts.map(x=>decode(x,mode));return out.length&&out.every(x=>x!==null)?out:null;
+ }
  const groupHeader=["Участник",...S.map(s=>s.name),"Общий балл","Не знаю"];
  function group(rows){return '<div class="capb-scroll"><table><thead><tr>'+groupHeader.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map((r,i)=>{const z=score(r.answers);return '<tr><td>'+esc(r.name||"Участник "+(i+1))+'</td>'+S.map((_,j)=>'<td>'+(z?.scales[j].raw??"–")+'</td>').join("")+'<td>'+(z?.raw??"–")+'</td><td>'+(z?.unknown??"–")+'</td></tr>'}).join("")+'</tbody></table></div>'}
  function calculator(d,ctx){
   const r=ctx.rows[ctx.rowIndex],a=r.answers||[];
   return '<section class="psy-capb" id="psyCapB"><div class="calc-mode"><button type="button" class="btn '+(ctx.calcMode==="one"?"primary":"")+'" data-cmode="one">Один участник</button><button type="button" class="btn '+(ctx.calcMode==="class"?"primary":"")+'" data-cmode="class">Группа / класс</button></div>'+
    (ctx.calcMode==="class"?'<div class="group-tools"><label>Участник<select id="participantSelect">'+ctx.rows.map((x,i)=>'<option value="'+i+'" '+(i===ctx.rowIndex?"selected":"")+'>'+(i+1)+'. '+esc(x.name||"Участник")+'</option>').join("")+'</select></label><label>Имя или код<input id="participantName" value="'+esc(r.name||"")+'"></label><button type="button" class="btn" id="addParticipant">Добавить</button></div><div class="capb-actions"><label>Список класса<textarea id="capbRoster" rows="3" placeholder="По одному имени в строке"></textarea></label><button type="button" class="btn" id="capbAddRoster">Добавить список</button></div>':'<label>Имя или код<input id="capbName" value="'+esc(r.name||"")+'"></label>')+
-   '<label>Возраст (лет, необязательно)<input id="capbAge" type="number" min="5" max="17" step="1" value="'+esc(r.ageYears??"")+'"></label><p>Переносите ответы из '+link(BLANK,"бланка с утверждениями")+' или '+link(BOOK+"#page=23","первоисточника")+'.</p><div class="capb-legend">'+OPT.map((v,i)=>'<span><b>'+(i+1)+'</b> '+esc(v)+'</span>').join("")+'</div><div class="capb-panel"><div class="capb-actions"><b id="capbCount">'+count(a)+' / 50</b><button type="button" class="btn" id="capbMissing">К пропуску</button></div><div class="capb-progress"><i id="capbProgress" style="width:'+count(a)*2+'%"></i></div><div class="capb-answers">'+Array.from({length:50},(_,i)=>'<label class="'+(valid(a[i])?"":"missing")+'"><span>№ '+(i+1)+'</span><input type="text" inputmode="numeric" maxlength="1" data-capb-answer="'+i+'" aria-label="Ответ '+(i+1)+'" value="'+(valid(a[i])?a[i]:"")+'" placeholder="1-4"></label>').join("")+'</div></div>'+
+   '<label>Возраст (лет, необязательно)<input id="capbAge" type="number" min="5" max="17" step="1" value="'+esc(r.ageYears??"")+'"></label><p>Переносите ответы из '+link(BLANK,"бланка с утверждениями")+' или '+link(BOOK+"#page=23","первоисточника")+'.</p><div class="capb-input-modes" role="group" aria-label="Формат ввода ответов">'+MODES.map(([id,label])=>'<button type="button" class="btn '+(id===entryMode?"primary":"")+'" data-capb-mode="'+id+'" aria-pressed="'+(id===entryMode)+'">'+label+'</button>').join("")+'</div><p>Формат ввода не влияет на подсчет. «Может быть» соответствует ответу «Отчасти верно».</p><div class="capb-legend" id="capbLegend">'+legend(entryMode)+'</div><div class="capb-panel"><div class="capb-actions"><b id="capbCount">'+count(a)+' / 50</b><button type="button" class="btn" id="capbMissing">К пропуску</button></div><div class="capb-progress"><i id="capbProgress" style="width:'+count(a)*2+'%"></i></div><datalist id="capbWordOptions">'+WORDS.map(v=>'<option value="'+esc(v)+'"></option>').join("")+'</datalist><div class="capb-answers '+(entryMode==="words"?"words":"")+'" id="capbFields">'+answerFields(a,entryMode)+'</div></div>'+
    '<div class="capb-actions"><button type="button" class="btn" id="capbCopy">Копировать ответы</button><button type="button" class="btn" id="capbPaste">Вставить ответы</button><button type="button" class="btn" id="capbReset">Очистить ответы</button></div><div id="capbResult" class="capb-panel">'+result(r)+'</div><div class="capb-actions"><button type="button" class="btn primary" id="capbSave">Сохранить в профиль</button><button type="button" class="btn" id="capbReport">Отчет / печать</button>'+(ctx.calcMode==="class"?'<button type="button" class="btn" id="capbCsv">Скачать CSV</button><button type="button" class="btn" id="nextParticipant">Следующий участник</button>':'')+'</div><p id="capbNotice" role="status"></p>'+(ctx.calcMode==="class"?'<div class="capb-panel"><h3>Результаты класса</h3><div id="capbGroup">'+group(ctx.rows)+'</div></div>':'')+'</section>';
  }
  let copied=null;
  function bind(d,ctx){
   const root=document.querySelector("#psyCapB");if(!root)return;
   const $=s=>root.querySelector(s),r=ctx.rows[ctx.rowIndex];r.answers||=[];
-  const fields=[...root.querySelectorAll("[data-capb-answer]")],notice=t=>$("#capbNotice").textContent=t;
+  let fields=[...root.querySelectorAll("[data-capb-answer]")];const notice=t=>$("#capbNotice").textContent=t;
   function refresh(dirty=true){
    const n=count(r.answers);$("#capbCount").textContent=n+" / 50";$("#capbProgress").style.width=n*2+"%";$("#capbResult").innerHTML=result(r);
    if($("#capbGroup"))$("#capbGroup").innerHTML=group(ctx.rows);
    $("#capbSave").disabled=!ctx.rows.some(x=>score(x.answers));$("#capbReport").disabled=ctx.calcMode==="class"?!ctx.rows.some(x=>score(x.answers)):!score(r.answers);
    if(dirty)window.dispatchEvent(new Event("psy-assessment-dirty"));
   }
-  function fillInputs(){fields.forEach((f,i)=>{f.value=valid(r.answers[i])?String(r.answers[i]):"";f.closest("label")?.classList.toggle("missing",!valid(r.answers[i]))});refresh()}
-  fields.forEach((f,i)=>{f.oninput=()=>{const v=f.value.trim();f.value=valid(v)?v:"";r.answers[i]=valid(v)?Number(v):"";f.closest("label")?.classList.toggle("missing",!valid(v));refresh();if(valid(v)&&fields[i+1])fields[i+1].focus()};f.onpaste=e=>{const t=e.clipboardData?.getData("text")?.trim()||"";const data=t.replace(/[\s,;]+/g,"");if(data.length<2||!/^[1-4]+$/.test(data)||i+data.length>50)return;e.preventDefault();[...data].forEach((v,j)=>r.answers[i+j]=Number(v));fillInputs()}});
-  $("#capbMissing").onclick=()=>fields.find(f=>!valid(f.value))?.focus();
+  function fillInputs(){
+   fields.forEach((f,i)=>{f.value=encode(r.answers[i],entryMode);f.removeAttribute("aria-invalid");f.closest("label")?.classList.toggle("missing",!valid(r.answers[i]))});refresh();
+  }
+  function bindFields(){
+   fields=[...root.querySelectorAll("[data-capb-answer]")];
+   fields.forEach((f,i)=>{
+    f.oninput=()=>{
+     const v=decode(f.value,entryMode);
+     r.answers[i]=v??"";
+     const invalid=v===null&&f.value.trim()!=="";
+     f.setAttribute("aria-invalid",String(invalid));
+     f.closest("label")?.classList.toggle("missing",v===null);
+     if(entryMode!=="words"&&invalid)f.value="";
+     refresh();
+     if(entryMode!=="words"&&v!==null)fields[i+1]?.focus();
+    };
+    f.onchange=()=>{
+     const v=decode(f.value,entryMode);
+     if(v===null&&f.value.trim()!==""){notice("Ответ № "+(i+1)+" не распознан. Выберите один из четырех вариантов.");return}
+     f.value=encode(v,entryMode);
+    };
+    f.onkeydown=e=>{
+     if(e.key==="Enter"&&entryMode==="words"&&decode(f.value,entryMode)!==null){e.preventDefault();f.value=encode(r.answers[i],entryMode);fields[i+1]?.focus()}
+    };
+    f.onpaste=e=>{
+     const t=e.clipboardData?.getData("text")||"",data=parsePaste(t,entryMode);
+     if(!data||data.length<2||i+data.length>50)return;
+     e.preventDefault();data.forEach((v,j)=>r.answers[i+j]=v);fillInputs();
+    };
+   });
+  }
+  bindFields();
+  root.querySelectorAll("[data-capb-mode]").forEach(b=>b.onclick=()=>{
+   const next=b.dataset.capbMode;if(!MODES.some(x=>x[0]===next)||next===entryMode)return;
+   entryMode=next;
+   root.querySelectorAll("[data-capb-mode]").forEach(el=>{el.classList.toggle("primary",el.dataset.capbMode===next);el.setAttribute("aria-pressed",String(el.dataset.capbMode===next))});
+   $("#capbLegend").innerHTML=legend(next);
+   $("#capbFields").classList.toggle("words",next==="words");
+   $("#capbFields").innerHTML=answerFields(r.answers,next);
+   bindFields();refresh(false);notice("Формат ввода изменен. Введенные ответы сохранены.");
+  });
+  $("#capbMissing").onclick=()=>fields.find((f,i)=>!valid(r.answers[i]))?.focus();
   $("#capbName")?.addEventListener("input",e=>{r.name=e.target.value;refresh()});
   $("#participantName")?.addEventListener("input",e=>{r.name=e.target.value;refresh()});
   $("#capbAge").oninput=e=>{const v=e.target.value;r.ageYears=v!==""&&Number.isInteger(+v)&&+v>=5&&+v<=17?+v:"";refresh()};
@@ -91,5 +159,5 @@
   $("#capbCsv")?.addEventListener("click",()=>{const q=x=>'"'+(typeof x==="number"?String(x):String(x??"").replace(/^\s*[=+\-@]/,"'$&")).replace(/"/g,'""')+'"';const data=[groupHeader,...ctx.rows.map((r,i)=>{const z=score(r.answers);return [r.name||"Участник "+(i+1),...S.map((_,j)=>z?.scales[j].raw??""),z?.raw??"",z?.unknown??""]})].map(row=>row.map(q).join(";")).join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+data],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="williams-capb.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
   refresh(false);
  }
- window.PSY_CAPB={score,points,count,calculator,bind,instruction,materials,processing};
+ window.PSY_CAPB={score,points,count,calculator,bind,instruction,materials,processing,encode,decode,parsePaste};
 })();
