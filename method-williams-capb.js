@@ -88,7 +88,7 @@
   $("#capbReset").onclick=()=>{if(confirm("Очистить ответы только выбранного участника?")){r.answers=[];fillInputs()}};
   $("#capbSave").onclick=()=>ctx.onSave?.();
   $("#capbReport").onclick=()=>printPage(NAME,ctx.calcMode==="class"?group(ctx.rows):'<p>Участник: '+esc(r.name||"")+'</p>'+result(r));
-  $("#capbCsv")?.addEventListener("click",()=>{const q=x=>'"'+String(x??"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const data=[groupHeader,...ctx.rows.map((r,i)=>{const z=score(r.answers);return [r.name||"Участник "+(i+1),...S.map((_,j)=>z?.scales[j].raw??""),z?.raw??"",z?.unknown??""]})].map(row=>row.map(q).join(";")).join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+data],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="williams-capb.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+  $("#capbCsv")?.addEventListener("click",()=>{const q=x=>'"'+(typeof x==="number"?String(x):String(x??"").replace(/^\s*[=+\-@]/,"'$&")).replace(/"/g,'""')+'"';const data=[groupHeader,...ctx.rows.map((r,i)=>{const z=score(r.answers);return [r.name||"Участник "+(i+1),...S.map((_,j)=>z?.scales[j].raw??""),z?.raw??"",z?.unknown??""]})].map(row=>row.map(q).join(";")).join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+data],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="williams-capb.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
   refresh(false);
  }
  window.PSY_CAPB={score,points,count,calculator,bind,instruction,materials,processing};
