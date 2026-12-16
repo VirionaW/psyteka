@@ -177,3 +177,60 @@
 .library-page #modal .modalhead #modalAuthor{display:block;min-width:0;overflow-wrap:anywhere}
 .library-page #modal #psyDraftStatus{display:inline;margin-left:9px;color:#5c8a69;font-size:11px;font-weight:600;white-space:normal}
 .library-page #modal .modalhead > #closeModal{flex-shrink:0}
+
+
+/* Saved-result index: hiding the rail never deletes any archived assessment. */
+.psy-result-notebook-toggle{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;
+ align-self:flex-start;min-height:28px;padding:5px 9px;margin-top:8px;
+ border:1px solid var(--line,#c9dcd0);border-radius:8px;
+ background:var(--soft,#f2f8f3);color:var(--green,#276f50);
+ font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;
+}
+.psy-result-notebook-toggle:focus-visible,
+.psy-result-notebook-delete:focus-visible{outline:2px solid var(--green,#276f50);outline-offset:2px}
+.psy-result-notebook-entry{position:relative;flex:0 0 auto;min-width:0}
+.psy-result-notebook-entry .psy-result-notebook-tab{padding-right:36px}
+.psy-result-notebook-delete{
+ appearance:none;position:absolute;z-index:3;top:7px;right:5px;
+ display:flex;align-items:center;justify-content:center;
+ width:28px;height:28px;padding:0;
+ background:var(--paper,#fff);border:1px solid var(--line,#d5ded8);
+ border-radius:8px;color:#99504d;font:700 20px/1 system-ui,sans-serif;
+ cursor:pointer;
+}
+.psy-result-notebook-delete:hover{background:#fff0ee;border-color:#c68076}
+.psy-result-notebook-delete:disabled{opacity:.5;cursor:progress}
+.psy-result-notebook.is-collapsed{
+ min-height:0;gap:0;filter:none;overflow:visible;
+}
+.psy-result-notebook.is-collapsed .psy-result-notebook-head{
+ min-height:0;padding:7px;border:1px solid var(--line,#d5e0d7);
+ border-radius:12px;
+}
+.psy-result-notebook.is-collapsed .psy-result-notebook-head strong,
+.psy-result-notebook.is-collapsed .psy-result-notebook-sub,
+.psy-result-notebook.is-collapsed .psy-result-notebook-tabs,
+.psy-result-notebook.is-collapsed .psy-result-notebook-empty{display:none!important}
+.psy-result-notebook.is-collapsed .psy-result-notebook-toggle{
+ width:100%;margin:0;padding:8px 4px;min-height:37px;
+ overflow-wrap:anywhere;white-space:normal;
+}
+.library-page #modal .psy-result-notebook.is-inline.is-collapsed{
+ width:100%;max-height:52px;padding:0;overflow:hidden;
+}
+.library-page #modal .psy-result-notebook.is-inline.is-collapsed .psy-result-notebook-head{
+ padding:5px 12px;border:0;min-height:0;
+}
+.library-page #modal .psy-result-notebook.is-inline.is-collapsed .psy-result-notebook-toggle{
+ width:auto;min-width:110px;min-height:31px;padding:6px 12px;
+}
+.library-page #modal .psy-result-notebook.is-inline .psy-result-notebook-entry{
+ flex:0 0 auto;min-width:0;
+}
+.library-page #modal .psy-result-notebook.is-inline .psy-result-notebook-entry .psy-result-notebook-tab{
+ padding-right:32px;
+}
+.library-page #modal .psy-result-notebook.is-inline .psy-result-notebook-delete{
+ top:4px;right:4px;width:25px;height:25px;font-size:17px;
+}
