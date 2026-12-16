@@ -192,7 +192,7 @@
   const m=current();
   if(!m||modal.hidden){clearWorkspaceUI();return;}
   ensurePlus();
-  if(active&&!state.methods.includes(m.id)){active=false;showPicker(false);}
+  if(active&&!state.methods.includes(m.id)){if(!loading){active=false;showPicker(false);}clearWorkspaceUI();return;}
   if(!active||!["score","processing"].includes(m.tab)){clearWorkspaceUI();return;}
   renderBar();renderTable();
  }
@@ -296,7 +296,7 @@
  });
  modal.addEventListener("keydown",event=>{if(event.key==="Escape"&&picker){event.stopPropagation();showPicker(false);}});
  document.addEventListener("pointerdown",event=>{if(picker&&!event.target.closest("#psyMultiPicker,#psyMultiPlus,[data-multi-picker]"))showPicker(false);},true);
- function restore(saved){
+ async function restore(saved){
   if(!saved||!Array.isArray(saved.method_ids))return;
   loading=true;active=true;state=blank();state.id=saved.id;state.updated_at=saved.updated_at;
   state.title=String(saved.title||state.title).slice(0,120);state.participant=String(saved.participant_ref||"").slice(0,120);state.mode=saved.mode==="class"?"class":"one";state.pupilId=typeof saved.layout?.pupilId==="string"?saved.layout.pupilId:null;
@@ -305,14 +305,14 @@
   state.notes=saved.layout?.notes&&typeof saved.layout.notes==="object"&&!Array.isArray(saved.layout.notes)?{...saved.layout.notes}:{};
   state.split=!!saved.layout?.split;state.dirty=false;savedPerson=state.participant;savedPupilId=state.pupilId;
   state.methods.forEach(addColumn);
-  if(state.methods.length){if(state.pupilId)void open(state.methods[0],true);else api()?.open(state.methods[0],{mode:state.mode,participant:state.participant,score:true});}else active=false;
+  if(state.methods.length){await open(state.methods[0],true);}else active=false;
   loading=false;mount();
   status("Набор загружен из кабинета. Ответы открывайте из облачных черновиков методик.");
  }
  async function start(){
   const params=new URLSearchParams(location.search),id=params.get("workspace");
   if(id){
-   try{if(!cloud()?.getMultiWorkspace)throw Error("Нет подключения к кабинету");await cloud().ready;restore(await cloud().getMultiWorkspace(id));}
+   try{if(!cloud()?.getMultiWorkspace)throw Error("Нет подключения к кабинету");await cloud().ready;await restore(await cloud().getMultiWorkspace(id));}
    catch(e){mount();status("Набор не загружен: "+String(e.message||"ошибка"),true);}
   }else if(params.get("multi")==="1"){
    const m=(api()?.methods()||[]).find(x=>allowed(x.id));if(m){api()?.open(m.id,{score:false});mount();beginPicker();}
