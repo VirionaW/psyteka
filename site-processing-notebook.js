@@ -20,7 +20,14 @@
  title.textContent="Мои результаты";
  const sub=document.createElement("span");
  sub.className="psy-result-notebook-sub";
- heading.append(title,sub);
+ const toggle=document.createElement("button");
+ toggle.type="button";
+ toggle.className="psy-result-notebook-toggle";
+ toggle.textContent="Скрыть";
+ toggle.title="Скрыть список сохранений";
+ toggle.setAttribute("aria-label","Скрыть список сохраненных результатов");
+ toggle.setAttribute("aria-expanded","true");
+ heading.append(title,sub,toggle);
  const list=document.createElement("nav");
  list.className="psy-result-notebook-tabs";
  list.setAttribute("aria-label","Переключить сохраненный результат");
@@ -34,7 +41,16 @@
  if(modalHead)modalHead.insertBefore(back,modal.querySelector("#closeModal")||null);
  else heading.prepend(back);
 
- let records=[],cachedMethod="",loadPromise=null,requestId=0,loading=false,error="";
+ let records=[],cachedMethod="",loadPromise=null,requestId=0,loading=false,error="",collapsed=false,removing=new Set();
+ toggle.addEventListener("click",()=>{
+  collapsed=!collapsed;
+  toggle.textContent=collapsed?"Показать":"Скрыть";
+  toggle.title=collapsed?"Показать сохраненные результаты":"Скрыть список сохранений";
+  toggle.setAttribute("aria-label",toggle.title);
+  toggle.setAttribute("aria-expanded",String(!collapsed));
+  notebook.classList.toggle("is-collapsed",collapsed);
+  position();
+ });
  const getState=()=>window.PSY_PROCESSING_NOTEBOOK?.getState?.()||null;
  back.addEventListener("click",()=>{
   const controller=window.PSY_PROCESSING_NOTEBOOK;
@@ -68,8 +84,8 @@
    notebook.style.maxHeight="";
    return;
   }
-  const width=Math.min(228,gutter);
-  notebook.classList.toggle("is-compact",width<170);
+  const width=collapsed?Math.min(68,gutter):Math.min(228,gutter);
+  notebook.classList.toggle("is-compact",!collapsed&&width<170);
   notebook.style.width=width+"px";
   notebook.style.left=Math.round(rect.left-width)+"px";
   notebook.style.top=Math.round(rect.top+Math.min(127,Math.max(74,rect.height*.13)))+"px";
@@ -81,6 +97,7 @@
   if(!visible){notebook.hidden=true;back.hidden=true;modal.classList.remove("psy-notebook-open");return}
   modal.classList.add("psy-notebook-open");
   notebook.hidden=false;
+  notebook.classList.toggle("is-collapsed",collapsed);
   back.hidden=false;
   sub.textContent=state.mode==="class"?"Групповые":"Индивидуальные";
   list.replaceChildren();
@@ -91,6 +108,9 @@
   else if(error){message.textContent=error;message.hidden=false}
   else if(!shown.length){message.textContent="Пока нет сохраненных результатов";message.hidden=false}
   shown.forEach((item,index)=>{
+   const entry=document.createElement("div");
+   entry.className="psy-result-notebook-entry";
+   entry.dataset.index=String(index%6);
    const b=document.createElement("button");
    b.type="button";
    b.className="psy-result-notebook-tab";
@@ -114,7 +134,32 @@
     }catch(e){message.textContent="Не удалось открыть: "+(e?.message||"ошибка загрузки");message.hidden=false}
     finally{b.disabled=false}
    });
-   list.append(b);
+   const del=document.createElement("button");
+   del.type="button";
+   del.className="psy-result-notebook-delete";
+   del.textContent="×";
+   del.title="Удалить сохранение";
+   del.setAttribute("aria-label","Удалить сохранение: "+(item.title||"Без названия"));
+   del.disabled=removing.has(item.id);
+   del.addEventListener("click",async()=>{
+    if(removing.has(item.id))return;
+    if(!confirm("Удалить сохраненное обследование «"+(item.title||"Без названия")+"»? Отмена удаления невозможна. Другие результаты и черновики не затрагиваются."))return;
+    const cloud=window.PSY_CLOUD;
+    if(!cloud?.deleteAssessment){message.textContent="Удаление недоступно: войдите в профиль.";message.hidden=false;return;}
+    removing.add(item.id);del.disabled=true;b.disabled=true;
+    try{
+     await cloud.deleteAssessment(item.id);
+     window.PSY_PROCESSING_NOTEBOOK?.detachDeleted?.(item.id);
+     records=records.filter(x=>x.id!==item.id);
+     render();
+    }catch(e){
+     message.textContent="Не удалось удалить сохранение: "+(e?.message||"ошибка подключения");
+     message.hidden=false;
+     b.disabled=false;del.disabled=false;
+    }finally{removing.delete(item.id)}
+   });
+   entry.append(b,del);
+   list.append(entry);
   });
   requestAnimationFrame(position);
  }
