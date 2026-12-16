@@ -1654,6 +1654,27 @@ window.PSY_DRAFT_BRIDGE={
  }
 };
 window.PSY_PROCESSING_NOTEBOOK={
+ // Deleting an archive must never clear the current form or its unsaved answers.
+ // Detach its ID so a later save creates a NEW archive rather than updating a deleted row.
+ detachDeleted:(id)=>{
+  if(activeSavedAssessmentId!==id)return false;
+  activeSavedAssessmentId=null;activeSavedAssessmentTitle="";
+  if(savedModeRecords[calcMode]?.id===id){
+   savedModeRecords[calcMode]={id:null,title:"",baseline:null,socioBaseline:null};
+  }
+  if(methodNow?.name&&methodSessions[methodNow.name]){
+   methodSessions[methodNow.name].savedModeRecords=savedModeRecords;
+  }
+  try{
+   const u=new URL(location.href);
+   if(u.searchParams.get("assessment")===id){
+    u.searchParams.delete("assessment");
+    history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+   }
+  }catch(_){}
+  window.dispatchEvent(new Event("psy-assessment-dirty"));
+  return true;
+ },
  getState:()=>({
   methodName:methodNow?.name||"",tab:tabNow,mode:calcMode,
   assessmentId:activeSavedAssessmentId,assessmentTitle:activeSavedAssessmentTitle,
