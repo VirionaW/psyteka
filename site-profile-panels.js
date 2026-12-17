@@ -13,11 +13,11 @@
   security:document.getElementById("psySecurity"),
   results:document.getElementById("psySavedResults"),
   settings:document.getElementById("psyStudioSettings"),
-  subscription:document.getElementById("psyStudioSubscription"),
-  workspace:document.getElementById("psyWorkspace")
+  subscription:document.getElementById("psyStudioSubscription")
  };
- if(!nav||!main||!folders||tabs.length!==7||Object.values(panes).some(v=>!v))return;
- const hashes={information:"psyInfo",security:"psySecurity",folders:"psyCollections",results:"psySavedResults",settings:"psyStudioSettings",subscription:"psyStudioSubscription",workspace:"psyWorkspace"};
+ if(!nav||!main||!folders||tabs.length!==6||Object.values(panes).some(v=>!v))return;
+ const hashes={information:"psyInfo",security:"psySecurity",folders:"psyCollections",results:"psySavedResults",settings:"psyStudioSettings",subscription:"psyStudioSubscription"};
+ if(location.hash==="#psyWorkspace"){location.replace("/pupils"+location.search);return;}
  const fromHash=()=>{
   const hash=decodeURIComponent(location.hash.slice(1));
   return Object.keys(hashes).find(k=>hash===hashes[k]||(k==="folders"&&hash==="psyCollectionsArea"))||"information";
@@ -28,8 +28,7 @@
   for(const [key,pane] of Object.entries(panes))pane.hidden=key!==name;
   main.hidden=name==="folders";
   folders.classList.toggle("psy-collections-focus",name==="folders");
-  folders.hidden=name==="workspace";
-  if(name==="workspace")window.dispatchEvent(new Event("psy-person-workspace-open"));
+
   tabs.forEach(tab=>{
    const active=tab.dataset.psyTab===name;
    tab.setAttribute("aria-selected",String(active));

@@ -60,5 +60,19 @@
   if(!title||!methods.length||methods.length>16)throw Error("Укажите название и выберите от 1 до 16 методик.");
   return checked(c.from("psy_multi_method_workspaces").insert({user_id:uid,title,participant_ref:person.name,mode:"one",method_ids:methods,layout:{pupilId:person.id,columns:methods.map(id=>({id,title:"",visible:true,custom:false})),notes:{},split:false}}).select("id").single());
  }
- window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace});
+ async function scopeHistory({pupilId,classId}){
+  const persons=(await pupils()).filter(p=>pupilId?p.id===pupilId:classId&&p.class_id===classId);
+  if(pupilId&&!persons.length)throw Error("Профиль не найден.");
+  const found=new Map();
+  for(let i=0;i<persons.length;i+=6){
+   const part=await Promise.all(persons.slice(i,i+6).map(p=>history(p.id)));
+   part.flat().forEach(x=>found.set(x.id,x));
+  }
+  return {persons,items:[...found.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))};
+ }
+ async function assessment(id){
+  const {c,uid}=await ctx();
+  return checked(c.from("psy_saved_assessments").select("id,title,method_name,created_at,updated_at,snapshot").eq("user_id",uid).eq("id",id).single());
+ }
+ window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace,scopeHistory,assessment});
 })();

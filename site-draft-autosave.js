@@ -4,7 +4,7 @@
 (function(){
  const modal=document.getElementById("modal");
  if(!modal)return;
- const queue=new Map(),saved=new Map(),prompted=new Set(),retained=new Map();
+ const queue=new Map(),saved=new Map(),prompted=new Set(),retained=new Map(),observed=new Map(),touched=new Set();
  // Emergency copies are kept only in the open tab, not persistent localStorage.
  const owner=()=>window.PSY_CLOUD?.getAccountId?.()||window.PSY_IDENTITY?.user?.id||null;
  let timer=null,checking=null;
@@ -34,7 +34,7 @@
   value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
  const equalRows=(a,b)=>JSON.stringify(canonical({rows:a?.rows||[],sociometryVariants:a?.sociometryVariants||null}))===
   JSON.stringify(canonical({rows:b?.rows||[],sociometryVariants:b?.sociometryVariants||null}));
- const rosterKey=d=>keyOf(d)+"::"+JSON.stringify((d.snapshot.rows||[]).map(r=>String(r?.name||"").trim().toLocaleLowerCase("ru")).sort());
+ const rosterKey=d=>keyOf(d)+"::"+JSON.stringify((d.snapshot.rows||[]).map(r=>r?.pupilId?"id:"+r.pupilId:String(r?.name||"").trim().toLocaleLowerCase("ru")).sort());
  const answerCount=s=>(s?.rows||[]).reduce((n,r)=>n+(r.answers||[]).filter(v=>v!==null&&v!==undefined&&v!=="").length,0);
  function hold(d){
   if(!d||!filled(d.snapshot))return;
@@ -127,6 +127,16 @@
   }catch(_){}
   finally{checking=null}
  }
+ function observeEdit(explicit=false){
+  if(!isEditable()||state()?.assessmentId)return false;
+  const d=bridge()?.get?.();if(!d)return false;
+  const k=keyOf(d),previous=observed.get(k);
+  observed.set(k,d.snapshot);
+  if((explicit||previous&&!equalRows(previous,d.snapshot))&&filled(d.snapshot)){
+   touched.add(k);hold(d);
+  }
+  return touched.has(k);
+ }
  function flush(){
   clearTimeout(timer);timer=null;
   const s=state();
@@ -135,8 +145,9 @@
   if(s?.assessmentId)return;
   const draft=take(),cloud=window.PSY_CLOUD;
   if(!draft||!cloud?.upsertDraft)return;
+  if(!observeEdit()&&!touched.has(keyOf(draft)))return;
   const key=keyOf(draft),raw=JSON.stringify(draft.snapshot);
-  if(saved.get(key)===raw)return;
+  if(saved.get(key)===raw){release(draft);touched.delete(key);return;}
   hold(draft);
   const next=(queue.get(key)||Promise.resolve()).catch(()=>{}).then(async()=>{
    await cloud.upsertDraft(draft);
@@ -147,7 +158,7 @@
     if(!check||!equalRows(check.snapshot,draft.snapshot))throw Error("Контрольная проверка данных в облаке не прошла");
    }
    saved.set(key,raw);
-   release(draft);refreshLocalRecovery();
+   release(draft);if(equalRows(observed.get(key),draft.snapshot))touched.delete(key);refreshLocalRecovery();
    if(state()?.methodName===draft.methodName&&state()?.mode===draft.snapshot.calcMode){
     status("Черновик сохранён в профиле и проверен · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),false);
    }
@@ -159,8 +170,8 @@
   });
   queue.set(key,next);
  }
- function schedule(){
-  if(!isEditable()||state()?.assessmentId)return;
+ function schedule(explicit=false){
+  if(!observeEdit(explicit))return;
   clearTimeout(timer);timer=setTimeout(flush,850);
  }
  async function restore(){
@@ -191,19 +202,20 @@
  document.addEventListener("input",e=>{if(e.target?.closest?.("#modal"))schedule()},true);
  document.addEventListener("change",e=>{if(e.target?.closest?.("#modal"))setTimeout(schedule,0)},true);
  document.addEventListener("click",e=>{
-  if(e.target?.closest?.("#modal button"))setTimeout(schedule,0);
+  if(e.target?.closest?.("#modal button")){const d=bridge()?.get?.();if(d&&isEditable()&&!observed.has(keyOf(d)))observed.set(keyOf(d),d.snapshot);setTimeout(()=>schedule(),0);}
  },true);
- window.addEventListener("psy-processing-view-change",()=>{setTimeout(restore,0)});
+ window.addEventListener("psy-processing-view-change",()=>{if(isEditable()){const d=bridge()?.get?.();if(d&&!observed.has(keyOf(d)))observed.set(keyOf(d),d.snapshot);}setTimeout(restore,0)});
  window.addEventListener("psy-assessment-dirty",()=>{
   if(state()?.assessmentId){
    status("Есть несохранённые изменения в результате. Нажмите «Сохранить результат в профиль». Черновик отдельно не перезаписывается.",true);
-  }else schedule();
+  }else schedule(true);
  });
  window.addEventListener("psy-assessment-saved",()=>{
-  const current=take();if(current)release(current);
+  const current=take();if(current){release(current);touched.delete(keyOf(current));observed.set(keyOf(current),current.snapshot);}
   refreshLocalRecovery();
   status("Результат сохранен в профиле, ответы проверены чтением из облака.",false);
  });
+ document.addEventListener("click",e=>{if(e.target?.closest?.("#closeModal,#closeFooter,#shade"))flush();},true);
  window.addEventListener("beforeunload",event=>{
   if(!retained.size)return;
   event.preventDefault();event.returnValue="";

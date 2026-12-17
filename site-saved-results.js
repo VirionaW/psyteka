@@ -13,7 +13,7 @@
   try{
    const items=await cloud.listMultiWorkspaces();
    multiList.replaceChildren();
-   if(!items.length){multiList.textContent="Наборов пока нет. Создайте первый набор в профиле человека в рабочей зоне.";return;}
+   if(!items.length){multiList.textContent="Наборов пока нет. Создайте первый набор в рабочей зоне.";return;}
    for(const item of items){
     const row=make("div","psy-saved-entry"),desc=make("div","psy-saved-info"),
       title=make("strong"),meta=make("span"),actions=make("div","psy-saved-actions");

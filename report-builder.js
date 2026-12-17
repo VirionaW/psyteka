@@ -7,7 +7,9 @@
  const bytes=new TextEncoder();
  const state={id:null,columns:[{id:"participant",name:"Участник",visible:true}],rows:[],sources:[],summary:""};
  let list=[],identity=window.PSY_IDENTITY,cloud=window.PSY_CLOUD,user=null,dirty=false,renderDelay=0;
- const orgId=new URLSearchParams(location.search).get("organization");
+ const params=new URLSearchParams(location.search),personScope=params.get("pupil"),classScope=params.get("classId"),scopeMethod=params.get("method");
+ const scoped=!!(personScope||classScope);let allowedPeople=new Set();
+ const orgId=scoped?null:params.get("organization");
  const teamDocRequested=new URLSearchParams(location.search).get("teamdoc");
  let teamDocId=null,teamRevision=0;
  function notify(s,error=false){$("rbStatus").textContent=s;$("rbStatus").dataset.error=String(error)}
@@ -40,12 +42,12 @@
    items.forEach(row=>{const v=key(row?.name);if(v)counts.set(v,(counts.get(v)||0)+1)});
    items.forEach((person,pi)=>{
     const label=String(person?.name||"").trim(),id=key(label),safe=!!id&&counts.get(id)===1;
-    const rowKey=safe?id:null;
-    let target=safe?seen.get(rowKey):null;
+    const rowKey=person?.pupilId?"pupil:"+person.pupilId:safe?"name:"+id:null;
+    let target=rowKey?seen.get(rowKey):null;
     if(!target){
      target={participant:label||"Участник без кода ("+(si+1)+"."+ (pi+1)+")"};
      rows.push(target);
-     if(safe)seen.set(rowKey,target);
+     if(rowKey)seen.set(rowKey,target);
      else notMatched.push((label||"Без кода")+" ("+source.title+")");
     }
     fields.forEach((f,fi)=>{const value=f.read(scores[pi]);target["m"+si+"_"+fi]=value;});
@@ -108,11 +110,14 @@
   if(!cloud){notify("Данные пока недоступны.",true);return}
   $("rbSources").textContent="Загрузка…";
   try{
-   list=await cloud.listAssessments();$("rbSources").replaceChildren();
+   if(scoped){
+    const result=await window.PSY_PUPILS.scopeHistory(personScope?{pupilId:personScope}:{classId:classScope});allowedPeople=new Set(result.persons.map(p=>p.id));list=result.items.filter(x=>!scopeMethod||x.method_name===scopeMethod);
+   }else list=await cloud.listAssessments();
+   $("rbSources").replaceChildren();
    if(!list.length)$("rbSources").textContent="Сохранений пока нет. Создайте их в библиотеке.";
    list.forEach(item=>{
     const label=document.createElement("label");label.className="rb-source";
-    const cb=document.createElement("input");cb.type="checkbox";cb.value=item.id;cb.setAttribute("data-source",item.id);
+    const cb=document.createElement("input");cb.type="checkbox";cb.value=item.id;cb.setAttribute("data-source",item.id);if(scoped)cb.checked=true;
     const meta=document.createElement("span"),h=document.createElement("strong"),sub=document.createElement("small");
     h.textContent=item.title;sub.textContent=item.method_name+" · "+new Date(item.updated_at).toLocaleDateString("ru-RU");
     meta.append(h,sub);label.append(cb,meta);$("rbSources").append(label);
@@ -142,12 +147,18 @@
  }
  async function getSources(){
   const ids=[...document.querySelectorAll("#rbSources input[data-source]:checked")].map(x=>x.value);
-  if(ids.length<2){notify("Выберите минимум два сохраненных обследования.",true);return}
+  if(ids.length<(scoped?1:2)){notify(scoped?"Выберите хотя бы одно обследование.":"Выберите минимум два сохраненных обследования.",true);return}
   if(dirty&&!confirm("Собрать новую таблицу? Несохраненные правки итогового документа будут заменены."))return;
   notify("Получаем выбранные сохранения…");
   try{
    const data=await Promise.all(ids.map(async id=>{
-    if(!id.startsWith("s:"))return cloud.getAssessment(id);
+    if(!id.startsWith("s:")){
+     const source=await cloud.getAssessment(id);
+     if(!scoped)return source;
+     if(!list.some(x=>x.id===id))throw Error("Сохранение не относится к выбранному профилю.");
+     const snapshot=source.snapshot||{},keep=(snapshot.rows||[]).map((r,i)=>({r,i})).filter(x=>allowedPeople.has(x.r.pupilId));
+     return {...source,snapshot:{...snapshot,rows:keep.map(x=>x.r),scoreArchive:{...snapshot.scoreArchive,results:keep.map(x=>snapshot.scoreArchive?.results?.[x.i]??null)}}};
+    }
     if(!orgId)throw Error("Не указана организация");
     const result=await identity.client.from("psy_organization_shares").select("id,title,method_name,snapshot")
      .eq("organization_id",orgId).eq("id",id.slice(2)).single();
@@ -160,9 +171,9 @@
     const match=String(x.title||"").match(/(?:^|[^0-9])((?:[1-9]|1[01])\s*[.]\s*\d{1,2})(?=[^0-9]|$)/);
     return match?match[1].replace(/\s/g,""):null;
    }).filter(Boolean);
-   if(new Set(codes).size>1)
+   if(!scoped&&new Set(codes).size>1)
     throw Error("Выбраны сохранения разных классов ("+[...new Set(codes)].join(", ")+"). Не объединяйте записи учеников только по совпадающим номерам.");
-   build(data);$("rbTitle").value=(data[0].title||"Объединенные результаты").replace(/\s+(Филлипс|Ковач|CDI).*$/i,"")+" – общие результаты";preview()
+   if(scoped&&data.every(x=>!x.snapshot.rows.length))throw Error("В выбранных сохранениях нет связанных основных строк. Откройте нужный вариант методики в рабочей зоне.");build(data);$("rbTitle").value=(data[0].title||"Объединенные результаты").replace(/\s+(Филлипс|Ковач|CDI).*$/i,"")+" – общие результаты";preview()
   }catch(e){notify("Не удалось собрать результаты: "+e.message,true)}
  }
  function xml(s){return String(s??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&apos;"}[c]))}
@@ -270,7 +281,7 @@
    user=identity?.user&&!identity.user.is_anonymous?identity.user:null;
    await cloud?.ready;
    if(!user){notify("Для работы с сохраненными обследованиями войдите в личный аккаунт.",true);$("rbSources").innerHTML='<a href="/?entry=1">Войти в аккаунт</a>';return}
-   await Promise.all([loadList(),loadDrafts()]);await openTeamDocument();
+   await Promise.all([loadList(),loadDrafts()]);await openTeamDocument();if(scoped&&list.length)await getSources();
    if(new URLSearchParams(location.search).get("assessment")){$("rbSources").querySelectorAll("input[data-source]").forEach(x=>{if(x.value===new URLSearchParams(location.search).get("assessment"))x.checked=true})}
   }).catch(e=>notify("Ошибка авторизации: "+e.message,true));
  }

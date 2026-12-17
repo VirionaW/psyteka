@@ -45,7 +45,7 @@
    (state.mode==="class"&&names.length?'<label>Ученик из класса<select id="psyMultiSelectChild"><option value="">Выбрать ученика</option>'+names.map(n=>'<option value="'+esc(n.pupilId||n.name)+'" data-pupil-name="'+esc(n.name)+'" data-pupil-id="'+esc(n.pupilId||"")+'"'+((n.pupilId&&n.pupilId===state.pupilId)||(!state.pupilId&&norm(n.name)===norm(state.participant))?' selected':'')+'>'+esc(n.name)+'</option>').join("")+'</select></label>':'')+
    '<button type="button" data-multi-pick-pupil="1">Из списка детей</button><button type="button" data-multi-apply="1">Выбрать</button><button type="button" data-multi-from-form="1">Из формы</button>'+
    '<button type="button" data-multi-new-case="1">Новый набор</button><button type="button" id="psyMultiSave" data-multi-save="1" class="psy-multi-save">'+(busy?'Сохранение...':state.dirty?'Сохранить набор *':'Сохранить набор')+'</button></div>'+
-   '<div class="psy-multi-work-actions">'+(state.pupilId?'<a href="/profile?'+new URLSearchParams({pupil:state.pupilId,work:"1"})+'#psyWorkspace" target="_blank" rel="noopener">Рабочая зона человека</a>':'')+'</div><small>Ответы хранятся отдельно в каждой методике. Набор объединяет их в одной рабочей области.</small><p id="psyMultiStatus" role="status" aria-live="polite"></p>';
+   '<div class="psy-multi-work-actions">'+(state.pupilId?'<a href="/pupils?'+new URLSearchParams({pupil:state.pupilId,work:"1"})+'" target="_blank" rel="noopener">Рабочая зона человека</a>':'')+'</div><small>Ответы хранятся отдельно в каждой методике. Набор объединяет их в одной рабочей области.</small><p id="psyMultiStatus" role="status" aria-live="polite"></p>';
  }
  function showPicker(visible=!picker){
   picker=visible;let pop=modal.querySelector("#psyMultiPicker");
@@ -204,7 +204,7 @@
   if(!active){
    const params=new URLSearchParams({work:"1",methodId:m.id});
    if(m.pupilId)params.set("pupil",m.pupilId);
-   window.open("/profile?"+params+"#psyWorkspace","_blank","noopener,noreferrer");return;
+   window.open("/pupils?"+params,"_blank","noopener,noreferrer");return;
   }
   // A normal method opening must never create or show a workspace.
   // Seed the workspace only after an explicit click on the header plus.
@@ -323,7 +323,7 @@
    try{if(!cloud()?.getMultiWorkspace)throw Error("Нет подключения к кабинету");await cloud().ready;const saved=await cloud().getMultiWorkspace(id);if(params.has("workspacePupil")&&saved.layout?.pupilId!==params.get("workspacePupil"))throw Error("Набор принадлежит другому профилю.");await restore(saved);}
    catch(e){mount();status("Набор не загружен: "+String(e.message||"ошибка"),true);}
   }else if(params.get("multi")==="1"){
-   location.replace("/profile?work=1#psyWorkspace");
+   location.replace("/pupils?work=1");
   }
  }
  window.addEventListener("psy-pupil-selected",event=>{
