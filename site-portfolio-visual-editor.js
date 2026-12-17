@@ -510,6 +510,7 @@
    if(token!==revision||active!==context||!isOverview()||!body.isConnected)return;
    context.saved=clone(saved);
    decorateLayout(context,context.saved);
+   window.PSY_PORTFOLIO_REFRESH?.cleanOverview?.(body);
   }catch(_){
    if(token!==revision||active!==context||!body.isConnected)return;
    // Keep the original published portfolio if layouts cannot be loaded.

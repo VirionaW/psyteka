@@ -134,7 +134,7 @@
   const headings=()=>all("h2,h3,h4",body).filter(h=>!h.closest(".psy-portfolio-legacy-hidden")).map(h=>clean(h.textContent));
   if(!headings().some(t=>/^Цель/i.test(t))&&clean(d?.goal)){const goal=section(body,"Цель",d.goal);meta.after(goal);}
   if(!headings().some(t=>/^Инструкция/i.test(t))&&clean(d?.instructions)){
-   const ins=section(body,"Инструкция",d.instructions);
+   const ins=section(body,directInstruction.test(clean(d.instructions))?"Инструкция":"Инструкция для специалиста",d.instructions);
    const goal=all(".psy-guide-new-section",body).find(x=>$("h3",x)?.textContent==="Цель");
    (goal||meta).after(ins);
   }
@@ -196,7 +196,7 @@
  function chooseInstruction(m,d,root){
   if(d?.workflow==="phillips58")return clean(window.PSY_PHILLIPS?.studentInstruction||d.instructions);
   // Separate child/parent forms must never acquire each other's instructions.
-  if(["scared41","snap26"].includes(d?.workflow)&&d.workflow==="scared41")return "";
+  if(d?.workflow==="scared41")return "";
   const nodes=instructionNodes(root);
   const preferred=nodes.filter(n=>!n.matches(".psy-guide-spoken"));
   const text=[...new Set((preferred.length?preferred:nodes).map(instructionText).filter(Boolean))];
@@ -260,8 +260,8 @@
  }
  function synchronize(m,d,tab,body,options={}){
   const source=document.createElement("template");
-  if(tab==="materials"&&typeof options.guideMarkup==="string")source.innerHTML=options.guideMarkup;
-  const instruction=chooseInstruction(m,d,tab==="materials"?source.content:body);
+  if(typeof options.guideMarkup==="string")source.innerHTML=options.guideMarkup;
+  const instruction=chooseInstruction(m,d,typeof options.guideMarkup==="string"?source.content:body);
   const goal=canonicalGoal(m,d,options.goal);
   const state={instruction,goal,tab};
   sharedCopy.set(body,state);
@@ -295,5 +295,5 @@
   }
   download(m,d,tab,body,print);
  }
- window.PSY_PORTFOLIO_REFRESH={render,clearDownload,afterPublished};
+ window.PSY_PORTFOLIO_REFRESH={render,clearDownload,afterPublished,cleanOverview:trimRedundant,invalidate:body=>sharedCopy.delete(body)};
 })();
