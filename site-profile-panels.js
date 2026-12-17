@@ -27,6 +27,7 @@
   root.dataset.activePanel=name;
   for(const [key,pane] of Object.entries(panes))pane.hidden=key!==name;
   main.hidden=name==="folders";
+  folders.hidden=name!=="folders";
   folders.classList.toggle("psy-collections-focus",name==="folders");
 
   tabs.forEach(tab=>{

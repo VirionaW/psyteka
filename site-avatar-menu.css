@@ -128,3 +128,12 @@ html.dark body.site-landing .site-header button.site-theme-btn.theme-switch:hove
 html.dark .psy-global-edit{background:#294b35;border-color:#5c8066;color:#e6f5e7!important}
 html.dark .psy-global-edit:hover{background:#355a40}
 @media(max-width:550px){.psy-global-edit{min-height:38px;padding:8px 9px;font-size:12px;margin-right:5px}}
+
+/* Circular account trigger, including clean URLs. */
+.site-header nav a.round-link:is([href="profile.html"],[href="/profile"]),.library-page .topbar a.header-avatar:is([href="profile.html"],[href="/profile"]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;aspect-ratio:1!important;flex:none!important;border-radius:50%!important;padding:0!important;overflow:hidden!important;
+}
+.site-header nav a.round-link .psy-user-image,.library-page .topbar a.header-avatar .psy-user-image{display:block!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:50%!important;object-fit:cover!important;object-position:center}
+body[data-account="profile"] .site-header nav>a.psy-profile-gear{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border-radius:50%!important;color:#246648!important}
+.psy-profile-gear svg{display:block!important;width:23px!important;height:23px!important;flex:none}
+html.dark body[data-account="profile"] .site-header nav>a.psy-profile-gear{color:#d8e8d9!important}
