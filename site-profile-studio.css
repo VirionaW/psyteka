@@ -1134,3 +1134,35 @@ html.dark body[data-account="profile"] .site-header nav>a.psy-nav-library-highli
  background:#246648!important;color:#ffffff!important;border-color:#246648!important;
  box-shadow:0 3px 12px rgba(20,65,43,.20)!important;
 }
+
+/* Full-width person workspace in the specialist's cabinet. */
+body[data-account="profile"] .psy-studio-grid[data-active-panel="workspace"] .psy-studio-left{grid-column:2/-1!important}
+body[data-account="profile"] .psy-studio-grid[data-active-panel="workspace"] .psy-studio-right{display:none!important}
+body[data-account="profile"] .psy-studio-right[hidden],body[data-account="profile"] .psy-profile-workspace [hidden]{display:none!important}
+.psy-profile-workspace{min-width:0;color:#254639;font:14px/1.5 system-ui,sans-serif}
+.psy-profile-workspace .psy-workspace-subheading{font-size:20px;margin:0 0 12px}
+.psy-profile-workspace .org-card{min-width:0;padding:16px;background:#fff;border:1px solid #d5e4d8;border-radius:16px;box-shadow:0 5px 22px #11342210}
+.psy-profile-workspace .org-card h2{margin:0 0 14px;font-size:19px}
+.psy-profile-workspace .org-card h3{font-size:16px}
+.psy-profile-workspace .org-muted{color:#5d7265;font-size:13px}
+.psy-profile-workspace .org-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.psy-profile-workspace .org-input{box-sizing:border-box;width:100%;border:1px solid #afcabc;background:#fff;padding:10px 11px;border-radius:9px;min-width:0;color:inherit;font:inherit}
+.psy-profile-workspace .org-btn{border:1px solid #86b69b;background:#fff;color:#1e6943;border-radius:9px;min-height:40px;padding:8px 12px;font:650 13px/1.35 system-ui;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.psy-profile-workspace .org-primary{background:#246648;color:#fff;border-color:#246648}
+.psy-profile-workspace .org-btn:disabled{opacity:.5;cursor:not-allowed}
+.psy-profile-workspace .org-status{background:#e6f3e9;color:#276141;padding:10px 12px;border-radius:10px;margin:0 0 14px}
+.psy-profile-workspace .org-status[data-error="true"]{background:#fff0e5;color:#963b17}
+.psy-profile-workspace .org-dialog{position:fixed;inset:0;margin:auto;padding:22px;border:1px solid #bdd4c4;border-radius:14px;width:min(720px,calc(100vw - 24px));max-height:85dvh;overflow:auto;background:#fff;color:#254639}
+.psy-profile-workspace .org-dialog::backdrop{background:#0e291c99}
+.psy-profile-workspace .org-dialog form{display:grid;gap:10px}
+.psy-profile-workspace .psy-pupil-layout{grid-template-columns:minmax(145px,.7fr) minmax(210px,1.1fr) minmax(220px,1.2fr)}
+#psyWorkspace .account-card{margin-top:20px}
+html.dark .psy-profile-workspace{color:#e4f0e8}
+html.dark .psy-profile-workspace .org-card,html.dark .psy-profile-workspace .org-input,html.dark .psy-profile-workspace .org-dialog{background:#20382c;color:#e4f0e8;border-color:#496c54}
+html.dark .psy-profile-workspace .org-btn{background:#294836;color:#e6efe9;border-color:#52735c}
+html.dark .psy-profile-workspace .org-primary{background:#41775a;color:#fff}
+html.dark .psy-profile-workspace .org-muted{color:#b9cbbf}
+html.dark .psy-profile-workspace .org-status{background:#294836;color:#e4f0e8}
+@media(max-width:1250px){.psy-profile-workspace .psy-pupil-layout{grid-template-columns:minmax(140px,.7fr) minmax(220px,1.3fr)}.psy-profile-workspace .psy-pupil-profile{grid-column:1/-1}}
+@media(max-width:1159px){body[data-account="profile"] .psy-studio-grid[data-active-panel="workspace"] .psy-studio-left{grid-column:1/-1!important}}
+@media(max-width:650px){.psy-profile-workspace .psy-pupil-layout{grid-template-columns:1fr}}

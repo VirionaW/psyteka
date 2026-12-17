@@ -88,6 +88,14 @@
  $("pEditForm").onsubmit=e=>{e.preventDefault();run(async()=>{const name=$("pEditName").value.trim();if(!name)throw Error("Укажите имя.");await api.edit(selected,{name,class_id:$("pEditClass").value||null,archived:$("pEditArchived").checked});$("pEditDialog").close();await load();await open(selected);say("Профиль обновлен.");});};
  $("pClassMethod").onclick=()=>method({classId:group});$("pMethod").onclick=()=>method({pupil:selected});
  $("pMethodSearch").oninput=renderMethods;$("pMethodClose").onclick=()=>$("pMethodDialog").close();
- window.addEventListener("focus",()=>{if(selected&&!busy)void open(selected);});
- (async()=>{try{await load();$("pWork").hidden=false;say("Личные списки загружены. Для конфиденциальности используйте условные коды.");const id=new URLSearchParams(location.search).get("pupil");if(id)await open(id);}catch(e){say(e.message,true);}})();
+ window.addEventListener("focus",()=>{if(selected&&!busy&&!$("psyWorkspace")?.hidden)void open(selected);});
+ let initialized=false;
+ async function init(){
+  if(initialized)return;initialized=true;
+  try{await load();$("pWork").hidden=false;say("Личные списки загружены. Для конфиденциальности используйте условные коды.");const id=query.get("pupil");if(id)await open(id);}catch(e){initialized=false;say(e.message,true);}
+ }
+ if($("psyWorkspace")){
+  window.addEventListener("psy-person-workspace-open",()=>void init());
+  if(!$("psyWorkspace").hidden)void init();
+ }else void init();
 })();

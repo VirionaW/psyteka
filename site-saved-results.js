@@ -13,7 +13,7 @@
   try{
    const items=await cloud.listMultiWorkspaces();
    multiList.replaceChildren();
-   if(!items.length){multiList.textContent="Наборов пока нет. Создайте первый набор из портфолио любой методики.";return;}
+   if(!items.length){multiList.textContent="Наборов пока нет. Создайте первый набор в профиле человека в рабочей зоне.";return;}
    for(const item of items){
     const row=make("div","psy-saved-entry"),desc=make("div","psy-saved-info"),
       title=make("strong"),meta=make("span"),actions=make("div","psy-saved-actions");
@@ -116,5 +116,6 @@
   }catch(e){text(list,"Не удалось загрузить результаты. "+e.message)}
  }
  Promise.resolve(cloud?.ready).then(refresh);
- window.addEventListener("focus",()=>{if(!document.getElementById("psySavedResults")?.hidden)refresh()});
+ window.addEventListener("psy-person-workspace-open",()=>void renderMultiWorkspaces());
+ window.addEventListener("focus",()=>{if(!document.getElementById("psySavedResults")?.hidden)refresh();else if(!document.getElementById("psyWorkspace")?.hidden)renderMultiWorkspaces()});
 })();
