@@ -108,7 +108,7 @@
      const value=get(m,key);
      if(value!==null)result[source]=key==="summary"?value.slice(0,150):value;
     }
-    return result;
+    return composer.formatDisplay?.(m,result,true)||result;
    };
    wrapped.__psyContentWrapped=true;
    composer.compose=wrapped;
