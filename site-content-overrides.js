@@ -108,7 +108,11 @@
      const value=get(m,key);
      if(value!==null)result[source]=key==="summary"?value.slice(0,150):value;
     }
-    return composer.formatDisplay?.(m,result,true)||result;
+    const normalized=composer.formatDisplay?.(m,result,true)||result;
+    if(get(m,"author")===null)normalized.author=result.author;
+    if(get(m,"age")===null)normalized.age=result.age;
+    if(get(m,"count")===null)normalized.quantity=result.quantity;
+    return normalized;
    };
    wrapped.__psyContentWrapped=true;
    composer.compose=wrapped;

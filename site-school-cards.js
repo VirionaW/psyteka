@@ -338,9 +338,21 @@
   "Цветовой тест М. Люшера":"",
   "Лесенка":"1 задание",
   "Семейная социограмма":"1 задание",
-  "Дерево (Человечки на дереве)":"2 выбора"
+  "Дерево (Человечки на дереве)":"2 выбора",
+  "МД-решетка Шмальта":"18 утверждений",
+  "Социометрическое исследование класса":"До 3 выборов"
  };
- function cardAuthor(value){
+ const authorLabels={
+  "Vanderbilt Assessment Scales":"М. Л. Волрайх и соавт.",
+  "Тест школьной тревожности":"Б. Н. Филлипс",
+  "Опросник детской депрессии М. Ковач (CDI)":"М. Ковач",
+  "Тест зрительно-моторной интеграции Бендер":"Л. Бендер (1938)",
+  "Методика классификации предметов":"К. Гольдштейн; Л. С. Выготский, Б. В. Зейгарник",
+  "Самооценка психических состояний Г. Айзенка":"Г. Айзенк; модификация М. В. Хайкиной",
+  "Опросник ролей в ситуации школьного буллинга":"Д. Ольвеус; адаптация Е. В. Бушиной, А. М. Муминовой (2021)"
+ };
+ function cardAuthor(value,m,explicit=false){
+  if(!explicit&&Object.prototype.hasOwnProperty.call(authorLabels,m.name))return authorLabels[m.name];
   let x=clean(value);
   x=x.replace(/\s*\(([^()]*)\)/g,(all,inside)=>{
    if((/[A-Za-z]/.test(inside)&&!/[А-Яа-я]/.test(inside))||/провер|верси|форма|редакци|методологическ|исследован|выборк|публикаци|описани|программ|педагог|центр|соавтор|составител|методик|ориентир/i.test(inside)){
@@ -352,7 +364,7 @@
   x=x.replace(/W\.\s*Schaufeli/gi,"В. Шауфели").replace(/J\.\s*Jacobs/gi,"Дж. Джейкобс").replace(/D\.\s*Wechsler/gi,"Д. Векслер").replace(/K\.\s*Nollan/gi,"К. Ноллан");
   return x.replace(/\s*[–-]\s*(?:проверить|возможная|вероятная|автор карточки|вариант инструкции|соавтор поздних|социометрический метод|ОСР\b).*$/i,"")
    .replace(/;\s*(?:используемая русскоязычная публикация|конкретный словесный список|SNAP назван|формы NICHQ|издатель и правообладатель|на основе Ansell|направления по рамке|это реестр|практики принадлежат|рабочий бланк|ряды Метоларии|задания Метоларии).*$/i,"")
-   .replace(/\.\s*Не путать.*$/i,"").replace(/\s*;\s*$/,"").replace(/\s+,/g,",").trim();
+   .replace(/;\s*(?:уточнять редакцию|материалы разных редакций|оригинальная CDI|основа CES-D).*$/i,"").replace(/,\s*оригинальная CDI.*$/i,"").replace(/\.\s*Не путать.*$/i,"").replace(/\s*;\s*$/,"").replace(/\s+,/g,",").trim();
  }
  function cardAge(value,m){
   const item=specific[m.name]||{};
@@ -372,7 +384,7 @@
   return x.replace(/\s*\/\s*/g," или ").trim();
  }
  function formatDisplay(m,result,explicit=false){
-  return {...result,author:cardAuthor(result.author),age:cardAge(result.age,m),quantity:cardQuantity(result.quantity,m,explicit)};
+  return {...result,author:cardAuthor(result.author,m,explicit),age:cardAge(result.age,m),quantity:cardQuantity(result.quantity,m,explicit)};
  }
 
  function compose(m,d,profile,standard){
