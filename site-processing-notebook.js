@@ -27,7 +27,7 @@
  toggle.title="Скрыть список сохранений";
  toggle.setAttribute("aria-label","Скрыть список сохраненных результатов");
  toggle.setAttribute("aria-expanded","true");
- heading.append(title,sub,toggle);
+ heading.append(toggle,title,sub);
  const list=document.createElement("nav");
  list.className="psy-result-notebook-tabs";
  list.setAttribute("aria-label","Переключить сохраненный результат");
@@ -64,8 +64,10 @@
  function position(){
   if(notebook.hidden||modal.hidden)return;
   const rect=modal.getBoundingClientRect();
+  const viewportWidth=document.documentElement.clientWidth;
+  const viewportHeight=document.documentElement.clientHeight;
   const gutter=Math.max(0,Math.floor(rect.left)-6);
-  const inline=gutter<86;
+  const inline=gutter<112||rect.right>viewportWidth+1;
   if(inline&&!notebook.classList.contains("is-inline")){
    notebook.classList.add("is-inline");
    const anchor=Array.from(modal.children).find(x=>x.classList.contains("method-tabs"))
@@ -88,8 +90,9 @@
   notebook.classList.toggle("is-compact",!collapsed&&width<170);
   notebook.style.width=width+"px";
   notebook.style.left=Math.round(rect.left-width)+"px";
-  notebook.style.top=Math.round(rect.top+Math.min(127,Math.max(74,rect.height*.13)))+"px";
-  notebook.style.maxHeight=Math.max(145,Math.floor(rect.height-155))+"px";
+  const top=Math.max(8,Math.min(Math.round(rect.top+Math.min(100,Math.max(50,rect.height*.09))),viewportHeight-110));
+  notebook.style.top=top+"px";
+  notebook.style.maxHeight=Math.max(90,Math.min(Math.floor(rect.bottom)-top-8,viewportHeight-top-12))+"px";
  }
  function render(){
   const state=getState();

@@ -516,7 +516,7 @@ function setTab(name){
  }
  if(name==="overview")window.PSY_CONTENT_OVERRIDES?.applyPortfolioDOM?.(methodNow,body);
  if(mainTab)window.PSY_PORTFOLIO_REFRESH?.render(methodNow,DETAILS[methodNow.name],name,body,printMaterial);
- else window.PSY_PORTFOLIO_REFRESH?.clearDownload();
+ else {body.classList.remove("psy-portfolio-shared");window.PSY_PORTFOLIO_REFRESH?.clearDownload();}
  if(name==="overview")void window.PSY_PORTFOLIO_VISUAL?.onRender?.(methodNow,body);
  if((name==="instruction"||name==="materials")&&methodNow)
    void window.PSY_METHOD_TAB_EDITOR?.mount?.(methodNow,name,body);

@@ -28,7 +28,7 @@
    case "williamsCapB50":return [neutral("Склонность к риску",26,-13),neutral("Любознательность",24,-12),neutral("Сложность",26,-13),neutral("Воображение",24,-12)];
    case "semester2026":{
     const method=window.PSY_SEMESTER_2026?.methods?.find(x=>x.id===d.id);
-    if(d.id==="cdi-27")return [neutral("Общий показатель",54)];
+    if(d.id==="cdi-27")return [neutral("Общий показатель депрессии",54),...(window.PSY_CDI_NORMS_2026?.scales||[]).map(s=>neutral(s.name,s.q.length*2))];
     if(method&&["eysenck-40","lazarus-wcq50"].includes(d.id))return (method.versions?.[0]?.scales||method.scales||[]).map(s=>neutral(s.name,s.q.length*method.max));
     return [];
    }
@@ -172,7 +172,7 @@
   }
  }
  function render(m,d,tab,body,print){
-  clearDownload();if(tab==="overview"){overview(m,d,body);return;}
+  clearDownload();body.classList.toggle("psy-portfolio-shared",["overview","instruction","materials"].includes(tab));if(tab==="overview"){overview(m,d,body);return;}
   if(!["instruction","materials"].includes(tab))return;
   if(window.PSY_GUIDE_STANDARD?.selectionUnsupported(m.name)){download(m,d,tab,body,print);return;}
   if(tab==="instruction")guide(m,d,body);else materials(m,d,body);
