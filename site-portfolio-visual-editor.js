@@ -3,7 +3,7 @@
  * ключи, ответы учеников, вкладки и рабочие кнопки обработки.
  * Серверная защита сохранения: RLS проверяет роли owner/shadow/moderator. */
 (function(){
- const SCHEMA=1,ROLES=new Set(["owner","shadow","moderator"]);
+ const SCHEMA=1,ROLES=new Set(["owner","moderator"]);
  const identity=window.PSY_IDENTITY;
  const client=identity?.client||window.PSY_AUTH_CLIENT;
  const cache=new Map();
@@ -469,8 +469,8 @@
    });
    head.insertBefore(button,head.querySelector(".psy-star-trigger")||document.getElementById("closeModal"));
   }
-  const star=head.querySelector(".psy-star-trigger");
-  if(star&&button.nextElementSibling!==star)head.insertBefore(button,star);
+  const next=head.querySelector("#psyMultiPlus")||head.querySelector(".psy-star-trigger");
+   if(next&&button.nextElementSibling!==next)head.insertBefore(button,next);
   return button;
  }
  function syncHeader(){

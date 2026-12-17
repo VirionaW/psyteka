@@ -4,11 +4,11 @@
 (function(){
  const client=window.PSY_IDENTITY?.client||window.PSY_AUTH_CLIENT;
  const identity=window.PSY_IDENTITY;
- const ADMIN=new Set(["owner","shadow","moderator"]);
+ const ADMIN=new Set(["owner","moderator"]);
  let activeAction=null;
  const keyFor=(m,tab,index)=>"method:"+encodeURIComponent(String(m.id))+":tab_"+tab+"_"+index;
  const editable=body=>Array.from(body.querySelectorAll("h2,h3,h4,p,blockquote,li,th,td"))
-  .filter(el=>!el.closest(".psy-admin-tab-toolbar,.psy-method-admin-upload,.psy-print-published")
+  .filter(el=>!el.closest(".psy-admin-tab-toolbar,.psy-method-admin-upload,.psy-print-published,[data-psy-presentation-only]")
      &&!el.querySelector("h2,h3,h4,p,blockquote,li,th,td,button,input,select,textarea,a")
      &&!el.closest("button,a,[contenteditable]")&&el.textContent.trim().length>0)
   .slice(0,250);

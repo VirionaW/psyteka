@@ -23,8 +23,8 @@
  function mark(){state.dirty=true;const el=modal.querySelector("#psyMultiSave");if(el)el.textContent="Сохранить набор *";}
  function ensurePlus(){
   let plus=modal.querySelector("#psyMultiPlus"),head=modal.querySelector(".modalhead");
-  if(head&&!plus){plus=document.createElement("button");plus.type="button";plus.id="psyMultiPlus";plus.className="psy-multi-plus";plus.textContent="+";plus.title="Добавить еще методику";plus.setAttribute("aria-label","Добавить еще методику");}
-  if(head&&plus){const x=head.querySelector("#closeModal,.close");if(x)head.insertBefore(plus,x);else head.append(plus);}
+  if(head&&!plus){plus=document.createElement("button");plus.type="button";plus.id="psyMultiPlus";plus.className="psy-multi-plus";plus.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';plus.title="Добавить еще методику";plus.setAttribute("aria-label","Добавить еще методику");}
+  if(head&&plus){const x=head.querySelector(".psy-star-trigger")||head.querySelector("#closeModal,.close");if(x)head.insertBefore(plus,x);else head.append(plus);}
  }
  function shell(){
   ensurePlus();

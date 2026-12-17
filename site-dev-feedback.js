@@ -6,7 +6,7 @@
  const identity=window.PSY_IDENTITY;
  if(!identity?.client)return;
  try{await identity.ready}catch(_){return}
- if(!identity.user?.email_confirmed_at||!["owner","shadow","moderator"].includes(identity.role))return;
+ if(!identity.user?.email_confirmed_at||!["owner","moderator"].includes(identity.role))return;
  const client=identity.client,FLAG="psy-dev-mark-mode-v1";
  const escCSS=value=>window.CSS?.escape?CSS.escape(value):String(value).replace(/[^a-zA-Z0-9_-]/g,"\\$&");
  const el=(tag,cl,content)=>{

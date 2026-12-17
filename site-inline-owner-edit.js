@@ -5,7 +5,7 @@
  const identity=window.PSY_IDENTITY;
  if(!identity?.client)return;
  await identity.ready;
- if(!identity.user?.email_confirmed_at||!["owner","shadow","moderator"].includes(identity.role))return;
+ if(!identity.user?.email_confirmed_at||!["owner","moderator"].includes(identity.role))return;
  const client=identity.client;
  const editable=[
   ["home:hero:lead",".hero-copy > p"],
