@@ -123,7 +123,7 @@
  }
  function show(){
   const topicSelect=root.querySelector("#preschoolTopic");
-  if(topicSelect){topicSelect.innerHTML='<option value="">Все направления</option>'+[...new Set(data.filter(m=>!group||m.group===group).map(m=>m.topic))].map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");topicSelect.value=topic;}
+  if(topicSelect)syncDirectionOptions(topicSelect,data.filter(m=>!group||m.group===group).map(m=>m.topic),topic);
   const out=data.filter(m=>(!group||m.group===group)&&(!topic||m.topic===topic)&&ageMatch(m)&&(!query||[m.title,m.goal,m.topic,m.author,m.group].join(" ").toLowerCase().includes(query.toLowerCase())));
   root.querySelector("#preschoolHeading").textContent=topic||group||"Материалы для детского сада";
   root.querySelector("#preschoolCount").textContent="Найдено: "+out.length;
@@ -155,8 +155,8 @@
  document.querySelector('[data-view="preschool"]')?.addEventListener("click",()=>{if(!tree.hidden)show()});
  root.innerHTML='<div class="filters preschool-filters"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="preschoolSearch" type="search" placeholder="Название методики, направление..." aria-label="Поиск дошкольных материалов"></label><select id="preschoolTopic" aria-label="Направление"><option value="">Все направления</option></select><label class="preschool-age-field"><select id="preschoolAge" aria-label="Возрастная группа">'+ages.map(([v,label])=>'<option value="'+esc(v)+'">'+esc(label)+'</option>').join("")+'</select></label></div><div class="subbar preschool-subbar"><h2 id="preschoolHeading">Материалы для детского сада</h2><span id="preschoolCount"></span></div><p class="preschool-educator-guidance" id="preschoolGuidance" hidden>Педагогическая диагностика проводится по решению ДОО, а формы и периодичность определяются самой организацией. Карта наблюдения не является обязательным федеральным бланком. <a href="https://docs.edu.gov.ru/document/0e6ad380fc69dd72b6065672830540ac/" target="_blank" rel="noopener noreferrer">ФОП ДО, раздел 16</a>.</p><div class="preschool-cards catalog" id="preschoolCards"></div>';
  root.querySelector("#preschoolSearch").addEventListener("input",e=>{query=e.target.value;show()});
- root.querySelector("#preschoolTopic").addEventListener("change",e=>{topic=e.target.value;show()});
- root.querySelector("#preschoolAge").addEventListener("change",e=>{age=e.target.value;show()});
+ root.querySelector("#preschoolTopic").addEventListener("change",e=>{topic=e.target.value;preserveCatalogFilter(e.target,show);});
+ root.querySelector("#preschoolAge").addEventListener("change",e=>{age=e.target.value;preserveCatalogFilter(e.target,show);});
  root.addEventListener("click",e=>{
   const b=e.target.closest("[data-preschool-open]");if(!b)return;
   const m=data.find(x=>x.id===b.dataset.preschoolOpen);

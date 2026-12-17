@@ -24,7 +24,7 @@
  let group="",topic="",query="",phase="";
  function cards(){
   const topicSelect=root.querySelector("#specialTopic");
-  if(topicSelect){topicSelect.innerHTML='<option value="">Все направления</option>'+[...new Set(data.filter(m=>!group||m.group===group).map(m=>m.topic))].map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");topicSelect.value=topic;}
+  if(topicSelect)syncDirectionOptions(topicSelect,data.filter(m=>!group||m.group===group).map(m=>m.topic),topic);
   const matches=data.filter(m=>(!group||m.group===group)&&(!topic||m.topic===topic)&&(!phase||m.ages.includes(phase))&&(!query||[m.title,m.topic,m.group,m.goal,m.format].join(" ").toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru"))));
   root.querySelector("#specialHeading").textContent=topic||group||"Материалы по ОВЗ и инвалидности";
   root.querySelector("#specialCount").textContent="Найдено: "+matches.length;
@@ -46,8 +46,8 @@
  });
  root.innerHTML='<div class="filters special-filters"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="specialSearch" type="search" placeholder="Название, направление, потребность..." aria-label="Поиск по материалам ОВЗ"></label><select id="specialTopic" aria-label="Направление"><option value="">Все направления</option></select><label class="special-age-field"><span class="visually-hidden">Возрастная группа</span><select id="specialAge" aria-label="Возрастная группа"><option value="">Все возрастные группы</option><option>Дошкольники</option><option>Школьники</option><option>Взрослые</option></select></label></div><div class="subbar special-subbar"><h2 id="specialHeading">Материалы по ОВЗ и инвалидности</h2><span id="specialCount"></span></div><div class="special-cards catalog" id="specialCards"></div>';
  root.querySelector("#specialSearch").addEventListener("input",e=>{query=e.target.value;cards();});
- root.querySelector("#specialTopic").addEventListener("change",e=>{topic=e.target.value;cards();});
- root.querySelector("#specialAge").addEventListener("change",e=>{phase=e.target.value;cards();});
+ root.querySelector("#specialTopic").addEventListener("change",e=>{topic=e.target.value;preserveCatalogFilter(e.target,cards);});
+ root.querySelector("#specialAge").addEventListener("change",e=>{phase=e.target.value;preserveCatalogFilter(e.target,cards);});
  root.addEventListener("click",e=>{
   const b=e.target.closest("[data-special-open]");if(!b)return;
   const m=byId.get(b.dataset.specialOpen);if(!m||typeof window.openMethod!=="function")return;

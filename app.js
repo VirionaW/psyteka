@@ -22,7 +22,35 @@ if(schoolRestore){
 }
 window.PSY_LIBRARY_CARD_STATE=state;
 $('#topics').innerHTML=schoolGroups.map(([id,label])=>'<button class="topic-btn'+(!id?' topic-all':'')+'" type="button" data-school-group="'+id+'"'+(!id?' id="showAllMaterials"':'')+'>'+label+'</button>').join('');
-$('#category').innerHTML+=[...new Set(C.map(x=>x.theme))].map(t=>'<option value="'+escapeHTML(t)+'">'+escapeHTML(t)+'</option>').join('');
+// Keep the filter itself stationary while the list below changes.
+function preserveCatalogFilter(control,update){
+ const main=document.querySelector('main.main');
+ const scrolling=document.scrollingElement;
+ const top=control.getBoundingClientRect().top;
+ const windowY=scrolling?.scrollTop||window.scrollY||0;
+ const mainY=main?.scrollTop||0;
+ update();
+ if(!control.isConnected)return;
+ // A shorter result list can clamp scrolling; restore only as far as the
+ // document allows, then keep the filter visible without jumping to the hero.
+ if(main&&main.scrollTop!==mainY)main.scrollTop=mainY;
+ if(scrolling&&scrolling.scrollTop!==windowY)scrolling.scrollTop=windowY;
+ const shift=control.getBoundingClientRect().top-top;
+ if(Math.abs(shift)>1){
+  if(main&&main.scrollHeight>main.clientHeight+1&&getComputedStyle(main).overflowY.match(/auto|scroll/))main.scrollTop+=shift;
+  else if(scrolling)scrolling.scrollTop+=shift;
+ }
+}
+function sortedDirections(items){return [...new Set(items.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));}
+function syncDirectionOptions(select,items,value){
+ const directions=sortedDirections(items);
+ const existing=Array.from(select.options).slice(1).map(o=>o.value);
+ if(existing.length!==directions.length||existing.some((v,i)=>v!==directions[i])){
+  select.replaceChildren(new Option('Все направления',''),...directions.map(t=>new Option(t,t)));
+ }
+ if(select.value!==value)select.value=value;
+}
+$('#category').innerHTML+=sortedDirections(C.map(x=>x.theme)).map(t=>'<option value="'+escapeHTML(t)+'">'+escapeHTML(t)+'</option>').join('');
 if(schoolRestore){
  $('#search').value=state.query;
  $('#category').value=state.category;
@@ -53,7 +81,7 @@ document.querySelectorAll('[data-school-group]').forEach(b=>b.onclick=()=>{
  $('#search').value='';$('#category').value='';$('#format').value='';
  selectView('school');highlight();render();document.querySelector('.main')?.scrollTo?.({top:0});
 });
-$('#search').oninput=e=>{state.query=e.target.value;render()};$('#category').onchange=e=>{state.category=e.target.value;render()};$('#format').onchange=e=>{state.format=e.target.value;render();highlight()};
+$('#search').oninput=e=>{state.query=e.target.value;preserveCatalogFilter(e.target,render)};$('#category').onchange=e=>{state.category=e.target.value;state.topic='';preserveCatalogFilter(e.target,render);highlight()};$('#format').onchange=e=>{state.format=e.target.value;preserveCatalogFilter(e.target,render);highlight()};
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{state.topic=b.dataset.topic;state.category='';$('#category').value='';selectView('school');highlight();render();document.querySelector('.main').scrollTo?.({top:0})});
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  if((b.dataset.view==='school'||b.dataset.view==='preschool'||b.dataset.view==='special')&&state.view===b.dataset.view){
