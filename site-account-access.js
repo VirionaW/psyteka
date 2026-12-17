@@ -13,15 +13,16 @@
  const mfaStatus=document.getElementById("psyMfaStatus"),emailStatus=document.getElementById("psyEmailStatus");
  const editor=document.getElementById("psyOwnerEditor");
  const devReview=document.getElementById("psyDevReview");
- const ownerNote=document.getElementById("psyAccountOwnerHint");
+ const ownerNote=document.getElementById("psyAccountOwnerHint"),admin=document.getElementById("psySecurityAdmin");
  const login=document.getElementById("psyAccountLogin");
  const signOut=document.getElementById("psyAccountSignOut");
  const config=window.PSY_AUTH_CONFIG||{};
  login.href=config.registrationEnabled===true?"index.html?home=1&entry=1":"register.html?test=1";
  login.textContent=config.registrationEnabled===true?"Войти или зарегистрироваться":"Проверить вход по почте";
- function message(t){hint.textContent=t;}
+ function message(t){hint.textContent=t;hint.hidden=!t;}
  function hidePrivate(){
-  manage.hidden=true;security.hidden=true;if(editor)editor.hidden=true;if(devReview)devReview.hidden=true;if(accountMfa)accountMfa.hidden=true;if(emailStatus)emailStatus.hidden=true;if(mfaStatus)mfaStatus.textContent="Войдите в аккаунт, чтобы проверить защиту.";ownerNote.hidden=true;email.hidden=true;roleBadge.hidden=true;signOut.hidden=true;login.hidden=false;
+  if(admin){admin.hidden=true;admin.open=false;}
+  manage.hidden=true;security.hidden=true;if(editor)editor.hidden=true;if(devReview)devReview.hidden=true;if(accountMfa)accountMfa.hidden=true;if(emailStatus)emailStatus.hidden=true;if(mfaStatus)mfaStatus.textContent="Требуется вход";ownerNote.hidden=true;email.hidden=true;roleBadge.hidden=true;signOut.hidden=true;login.hidden=false;
   const reveal=document.getElementById("psyEmailReveal");if(reveal)reveal.hidden=true;
  }
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(config.url||"")||
@@ -43,7 +44,7 @@
    hidePrivate();location.replace(policy.challengeUrl("profile.html"));return;
   }
   if(!protectedReady||!user.email_confirmed_at){
-   hidePrivate();message("Чтобы управлять аккаунтом и модераторами, войдите с подтвержденной почтой.");return;
+   hidePrivate();message("Войдите с подтвержденной почтой.");return;
   }
   const {data:roleData,error:roleError}=await client.from("psy_account_roles")
     .select("role").eq("user_id",user.id).maybeSingle();
@@ -52,14 +53,14 @@
   // Contact values are private by default; the reveal button controls
   // display of this signed-in user's own email, never the directory.
   const realEmail=user.email||"";
-  const maskedEmail="Электронная почта скрыта";
+  const maskedEmail="••••••••";
   email.textContent=maskedEmail||"Почта подтверждена";email.hidden=false;if(emailStatus)emailStatus.hidden=false;
   const reveal=document.getElementById("psyEmailReveal");
   if(reveal){let visible=false;
    reveal.hidden=!realEmail;
    reveal.addEventListener("click",()=>{
     visible=!visible;email.textContent=visible?realEmail:maskedEmail;
-    reveal.textContent=visible?"Скрыть почту":"Показать почту";
+    reveal.textContent=visible?"Скрыть":"Показать";
     reveal.setAttribute("aria-pressed",String(visible));
    });
   }
@@ -71,7 +72,7 @@
    try{
     const {data,error}=await client.auth.mfa.listFactors();if(error)throw error;
     const count=(data?.totp||[]).filter(f=>f.status==="verified").length;
-    mfaStatus.textContent=count?"Подключено аутентификаторов: "+count+".":"Не подключена";
+    mfaStatus.textContent=count?"Подключена ("+count+")":"Не подключена";
     accountMfa.textContent=count?"Управлять":"Подключить";
     accountMfa.hidden=false;
    }catch(_){mfaStatus.textContent="Не удалось проверить состояние защиты.";accountMfa.textContent="Открыть настройки";accountMfa.hidden=false;}
@@ -80,16 +81,9 @@
   window.addEventListener("focus",()=>{if(!document.getElementById("psySecurity")?.hidden)void refreshMfa();});
   if(editor)editor.hidden=!["owner","shadow","moderator"].includes(role);
   if(devReview)devReview.hidden=!["owner","shadow","moderator"].includes(role);
-  if(role==="owner"||role==="shadow"){
-   manage.hidden=false;security.hidden=false;ownerNote.hidden=false;
-   message(role==="shadow"?"Вы вошли как Тень. Управление пользователями защищено кодом «Вендиго».":"Вы вошли как Владелец. Управление пользователями защищено кодом «Вендиго».");
-  }else if(role==="vip"){
-   message("Вы вошли как VIP. Все доступные материалы и разделы открыты без права редактирования сайта.");
-  }else if(role==="moderator"){
-   message("Вы вошли как Модератор. Назначение других модераторов доступно только Владельцу.");
-  }else{
-   message("Вы вошли как Участник. Ваш адрес электронной почты подтвержден.");
-  }
+  if(admin)admin.hidden=!["owner","shadow","moderator"].includes(role);
+  if(role==="owner"||role==="shadow"){manage.hidden=false;security.hidden=false;}
+  ownerNote.hidden=true;message("");
   signOut.addEventListener("click",async()=>{
    signOut.disabled=true;
    try{

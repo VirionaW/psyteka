@@ -12,7 +12,7 @@
  if(reveal){
   reveal.addEventListener("click",()=>{
    const visible=input.type!=="tel";input.type=visible?"tel":"password";
-   reveal.textContent=visible?"Скрыть телефон":"Показать телефон";
+   reveal.textContent=visible?"Скрыть":"Показать";
    reveal.setAttribute("aria-pressed",String(visible));
   });
  }
@@ -47,7 +47,7 @@
   input.value=read.data?.phone_e164||"";
   input.disabled=false;
   button.disabled=false;
-  note("Номер необязателен. Другие пользователи и модераторы не могут его просматривать.");
+  note(input.value?"":"Не указан");
  }catch(_){
   note("Не удалось безопасно открыть телефон профиля. Повторите попытку позже.",true);
   return;
@@ -57,11 +57,11 @@
   if(!user||busy)return;
   let value=input.value.trim().replace(/[\s()\-]/g,"");
   if(value&&!/^\+[1-9]\d{6,14}$/.test(value)){
-   note("Введите номер с кодом страны, например +79991234567, или оставьте поле пустым.",true);
+   note("Укажите номер с кодом страны или оставьте поле пустым.",true);
    input.focus();
    return;
   }
-  busy=true;button.disabled=true;note("Сохраняем номер в защищенном профиле...");
+  busy=true;button.disabled=true;note("Сохраняем…");
   try{
    const {data:verified,error:authError}=await client.auth.getUser();
    if(authError||verified?.user?.id!==user.id||await window.PSY_AUTH_PROTECTION?.secondFactorNeeded?.(client))throw Error("Сеанс изменился");
@@ -77,7 +77,7 @@
    if(result.error)throw result.error;
    existing=true;
    input.value=value;
-   note(value?"Номер сохранен в вашем аккаунте.":"Контактный номер удален из профиля.");
+   note(value?"Сохранен":"Не указан");
   }catch(_){
    note("Не удалось сохранить номер. Проверьте вход и повторите попытку.",true);
   }finally{busy=false;button.disabled=false;}

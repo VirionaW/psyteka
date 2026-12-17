@@ -1240,3 +1240,27 @@ body[data-account="profile"] #psySecurity .account-card h2,body[data-account="pr
 #psySecurity .psy-security-row .site-btn{flex:none}
 html.dark #psySecurity .psy-security-email-state{color:#b4d7bf}
 html.dark #psySecurity .psy-security-muted{color:#c0d0c4}
+
+/* Security is a single compact list, with genuine status and existing actions. */
+body[data-account="profile"] #psySecurity .psy-studio-section-heading{min-height:0!important;margin-bottom:16px!important;padding:0!important}
+body[data-account="profile"] #psySecurity .psy-security-compact{display:block!important;max-width:none!important;padding:8px 26px!important;margin:0!important}
+#psySecurity .psy-security-compact .psy-security-line{display:grid!important;grid-template-columns:minmax(170px,1fr) minmax(0,1.3fr);align-items:center;gap:12px;padding:14px 0!important;margin:0!important;border:0;border-bottom:1px solid #d5e3d9;border-radius:0;background:transparent;box-shadow:none}
+body[data-account="profile"] #psySecurity .psy-security-compact .psy-security-label h2{font-size:15px!important;line-height:1.4;margin:0!important}
+#psySecurity .psy-security-label p{font-size:12px!important;line-height:1.4;margin:3px 0 0!important;min-height:0!important;color:#60776a}
+#psySecurity .psy-security-label p:empty,#psySecurity [hidden]{display:none!important}
+#psySecurity .psy-security-controls{display:flex!important;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0!important;min-width:0}
+#psySecurity .psy-security-controls :is(button,a),#psySecurity .psy-security-admin .site-btn,#psySecurity .psy-signout-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px!important;padding:6px 12px!important;border-radius:8px!important;font-size:12px!important;line-height:1.4!important;width:auto!important;flex:0 0 auto;white-space:nowrap}
+#psySecurity #profilePhone{width:205px!important;max-width:100%!important;min-height:34px!important;padding:7px 10px!important;font-size:13px!important;margin:0!important;flex:1 1 155px}
+#psySecurity #psyAccountEmail{font-size:13px!important;overflow-wrap:anywhere;min-width:0}
+#psySecurity .psy-security-admin{padding:14px 0;border-bottom:1px solid #d5e3d9}
+#psySecurity .psy-security-admin summary{cursor:pointer;font-size:14px;font-weight:650}
+#psySecurity .psy-security-admin .psy-access-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#psySecurity .psy-security-admin .psy-role-badge{font-size:12px;margin-left:8px;color:inherit}
+#psySecurity .psy-security-fallback:has(button[hidden]),body.psy-device-exit-ready #psySecurity .psy-security-fallback{display:none!important}
+#psySecurity .psy-security-fallback{padding:12px 0}
+#psySecurity #psyDeviceSessions{margin:0!important;padding:18px 0 12px!important;border:0;background:transparent;box-shadow:none}
+body[data-account="profile"] #psySecurity #psyDeviceSessions h3{font-size:16px!important;margin:0!important}
+#psySecurity .psy-security-devices .psy-device-row{padding:10px 12px}
+html.dark #psySecurity .psy-security-line,html.dark #psySecurity .psy-security-admin{border-color:#4b6755}
+html.dark #psySecurity .psy-security-label p{color:#b9cbbf}
+@media(max-width:700px){body[data-account="profile"] #psySecurity .psy-security-compact{padding:6px 16px!important}#psySecurity .psy-security-compact .psy-security-line{grid-template-columns:1fr;gap:8px}#psySecurity .psy-security-controls{justify-content:flex-start}}
