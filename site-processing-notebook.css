@@ -239,7 +239,7 @@
 .psy-result-notebook{box-sizing:border-box;overflow:hidden}
 .psy-result-notebook-head{box-sizing:border-box;flex:0 0 auto;min-height:0;gap:4px;padding:10px 12px 12px}
 .psy-result-notebook-toggle{flex:0 0 auto;align-self:stretch;width:100%;margin:0 0 5px;padding:7px 6px;min-height:32px;white-space:nowrap;position:relative;z-index:5}
-.psy-result-notebook-tabs{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.psy-result-notebook-tabs{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .psy-result-notebook-empty{flex:0 1 auto;min-height:0;overflow:auto}
 .psy-result-notebook.is-compact .psy-result-notebook-head{min-height:0;padding:8px 7px;gap:4px}
 .psy-result-notebook.is-compact .psy-result-notebook-toggle{font-size:11px;width:100%;min-height:30px}
