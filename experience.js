@@ -106,12 +106,13 @@ async function saveCurrentAssessment(){
  const dialog=document.createElement("dialog");dialog.className="psy-save-assessment-dialog";
  const form=document.createElement("form"),h=document.createElement("h3"),description=document.createElement("p"),label=document.createElement("label"),name=document.createElement("input"),actions=document.createElement("div"),cancel=document.createElement("button"),submit=document.createElement("button");
  h.textContent="Сохранить результат";
- description.textContent="Результат появится в вашем профиле. Рекомендуем использовать условные коды вместо ФИО детей.";
+ description.textContent="Результат появится в рабочей зоне. При выборе класса совпадающие имена будут связаны с профилями детей.";
+ const classLabel=document.createElement("label"),classSelect=document.createElement("select");classLabel.textContent="Класс";classSelect.add(new Option("Без дополнительной привязки",""));classLabel.append(classSelect);
  label.textContent="Название";name.type="text";name.required=true;name.maxLength=120;
  name.value=activeSavedAssessmentTitle||((calcMode==="class"?"Класс – ":"Участник – ")+methodNow.name);
  cancel.type="button";cancel.textContent="Отмена";submit.type="submit";submit.textContent=stableId?"Сохранить изменения":"Сохранить в профиль";submit.className="btn primary";
  actions.className="psy-save-assessment-actions";label.append(name);actions.append(cancel,submit);
- form.append(h,description,label,actions);dialog.append(form);document.body.append(dialog);
+ form.append(h,description,label,classLabel,actions);dialog.append(form);document.body.append(dialog);
  const close=()=>{if(dialog.open)dialog.close();dialog.remove();assessmentSaveDialogOpen=false};
  cancel.onclick=close;
  form.onsubmit=async e=>{
@@ -129,6 +130,8 @@ async function saveCurrentAssessment(){
      "10000000-1000-4000-8000-100000000000".replace(/[018]/g,n=>(Number(n)^crypto.getRandomValues(new Uint8Array(1))[0]&(15>>Number(n)/4)).toString(16));
    }
    const title=name.value.trim();
+   if(classSelect.value){const api=window.PSY_PUPILS;if(!api)throw Error("Список классов недоступен.");const original={rows, ...(isSocioMethod()&&originalMode==="class"?{sociometryVariants:socSnapshot()}: {})};const linked=await api.linkSnapshot(original,classSelect.value);if(!methodNow||methodNow.name!==originalMethod||calcMode!==originalMode)throw Error("Методика изменилась.");if(!confirm("Связать с выбранным классом участников: "+linked.count+"? Ответы останутся прежними.")){submit.disabled=false;submit.textContent="Сохранить";return;}rows=linked.snapshot.rows;modeSnapshots[calcMode]=rows;if(linked.snapshot.sociometryVariants)socRestore(linked.snapshot.sociometryVariants);}
+
    const linkedRows=[...rows,...(isSocioMethod()?Object.values(socioBanks).flatMap(b=>b.rows||[]):[])];
    if(linkedRows.some(r=>r.pupilId&&String(r.name||"").trim()!==String(r.pupilNameAtSelection||"").trim()))throw Error("Имя связанного ребенка изменено. Верните исходное имя в строке или создайте новую запись, чтобы не смешать результаты.");
    const snapshotRows=rows.map(r=>({...r,answers:Array.isArray(r.answers)?r.answers.slice():[]}));
@@ -186,6 +189,7 @@ async function saveCurrentAssessment(){
  };
  dialog.addEventListener("close",()=>{assessmentSaveDialogOpen=false;dialog.remove()},{once:true});
  dialog.showModal();name.focus();name.select();
+ if(window.PSY_PUPILS){classSelect.disabled=true;Promise.all([window.PSY_PUPILS.classes(),window.PSY_PUPILS.pupils()]).then(([classes,people])=>{if(!dialog.open)return;classes.forEach(c=>classSelect.add(new Option(c.name,c.id)));const ids=new Set(rows.filter(r=>r.pupilId).map(r=>people.find(p=>p.id===r.pupilId)?.class_id).filter(Boolean));if(ids.size===1)classSelect.value=[...ids][0];}).catch(()=>{if(dialog.open)description.textContent="Списки классов не загрузились. Можно сохранить без новой привязки.";}).finally(()=>{classSelect.disabled=false;});}
 }
 
 const categoryIcons={

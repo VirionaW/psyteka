@@ -3,6 +3,9 @@
  const $=id=>document.getElementById(id),api=window.PSY_PUPILS;
  let classes=[],pupils=[],group="all",selected=null,methodTarget=null,seq=0,busy=false;
  const query=new URLSearchParams(location.search);
+ function zone(view){$("pPersonalContent").hidden=false;$("pPersonalZone").setAttribute("aria-expanded","true");$("pRosterContent").hidden=view==="archive";$("psySavedResults").hidden=view!=="archive";$("pRosterTab").setAttribute("aria-pressed",String(view!=="archive"));$("pArchiveTab").setAttribute("aria-pressed",String(view==="archive"));if(view==="archive")window.dispatchEvent(new Event("psy-saved-results-open"));else void init();}
+ $("pPersonalZone").onclick=()=>zone("roster");$("pRosterTab").onclick=()=>zone("roster");$("pArchiveTab").onclick=()=>zone("archive");
+ $("pPersonAttach").onclick=()=>{zone("archive");window.dispatchEvent(new CustomEvent("psy-saved-results-target",{detail:{pupilId:selected}}));};
  let workspaceSeq=0,workspacePerson=null,chosenMethods=new Set(),preferredMethod=query.get("methodId");
  let resultScope=null,resultToken=0,resultRows=[],resultFilter="";
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -16,7 +19,7 @@
   const groups=$("pClasses");groups.replaceChildren();
   [["all","Все дети"],["none","Без класса"],...classes.map(c=>[c.id,c.name])].forEach(([id,label])=>{
    const n=pupils.filter(p=>!p.archived&&(id==="all"||id==="none"&&!p.class_id||p.class_id===id)).length;
-   const b=btn(label+" · "+n,()=>{group=id;selected=null;$("pProfile").hidden=true;clearResults();render();});b.setAttribute("aria-pressed",String(group===id));groups.append(b);
+   const b=btn(label+" · "+n,()=>{group=id;selected=null;$("pProfile").hidden=true;clearResults();render();if(classes.some(c=>c.id===id))void showResults({classId:id});});b.setAttribute("aria-pressed",String(group===id));groups.append(b);
   });
   const visible=pupils.filter(p=>($("pArchived").checked||!p.archived)&&(group==="all"||group==="none"&&!p.class_id||p.class_id===group)&&norm(p.name).includes(norm($("pSearch").value)));
   $("pListTitle").textContent=(group==="all"?"Все дети":group==="none"?"Без класса":clsName(group))+" · "+visible.length;
@@ -29,7 +32,7 @@
  async function load(){[classes,pupils]=await Promise.all([api.classes(),api.pupils()]);render();}
  async function open(id){
   const p=pupils.find(x=>x.id===id);if(!p)return;if(selected!==id)clearResults();selected=id;render();$("pPersonWord").href="/report-builder?"+new URLSearchParams({pupil:id});
-  $("pProfile").hidden=false;$("pTitle").textContent=p.name;$("pSubtitle").textContent=clsName(p.class_id)+(p.archived?" · архив":"");$("pMethod").disabled=p.archived;$("pNewWorkspace").disabled=p.archived;
+  $("pProfile").hidden=false;$("pTitle").textContent=p.name;void showResults({pupilId:id});$("pSubtitle").textContent=clsName(p.class_id)+(p.archived?" · архив":"");$("pMethod").disabled=p.archived;$("pNewWorkspace").disabled=p.archived;
   if(query.get("work")==="1"&&$("pPersonWorkspace").hidden){$("pPersonWorkspace").hidden=false;$("pWorkToggle").setAttribute("aria-expanded","true");}
   if(!$("pPersonWorkspace").hidden)void renderWorkspaces(id);
   const host=$("pHistory"),n=++seq;host.textContent="Загружаем историю…";
@@ -52,7 +55,7 @@
    });
   }catch(e){if(token===workspaceSeq&&selected===id)host.textContent="Не удалось загрузить наборы: "+e.message;}
  }
- function clearResults(){resultToken++;resultScope=null;resultRows=[];$("pResults").hidden=true;}
+ function clearResults(){resultToken++;resultScope=null;resultRows=[];$("pResults").hidden=true;$("pResultSummary").hidden=true;}
  function summarize(score){
   if(score==null)return "Расчет не зафиксирован";
   if(typeof score!=="object")return String(score);
@@ -76,7 +79,9 @@
  const currentResults=()=>resultRows.filter(r=>!resultFilter||r.method===resultFilter);
  function paintResults(){
   const host=$("pResultsTable"),rows=currentResults();host.replaceChildren();
-  $("pResultsCsv").disabled=!rows.length;$("pResultsWord").hidden=!rows.length;
+  $("pResultsCsv").disabled=!rows.length;$("pResultsWord").hidden=!rows.length;$("pResultSummary").hidden=!rows.length;
+  $("pFoundMethods").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.method===resultFilter)));
+  if(rows.length){const count=new Set(rows.map(r=>r.pupilId)).size,scored=rows.filter(r=>r.score!=="Расчет не зафиксирован").length;$("pResultSummaryText").textContent=(resultFilter?resultFilter+". ":"")+"Участников с сохраненными записями: "+count+". Записей с зафиксированным расчетом: "+scored+" из "+rows.length+".";}
   if(resultScope){const q=new URLSearchParams(resultScope.pupilId?{pupil:resultScope.pupilId}:{classId:resultScope.classId});if(resultFilter)q.set("method",resultFilter);$("pResultsWord").href="/report-builder?"+q;}
   if(!rows.length){host.textContent="Нет связанных результатов по выбранным параметрам.";return;}
   const table=el("table"),head=el("thead"),tr=el("tr");
@@ -89,7 +94,7 @@
  async function showResults(scope,method=""){
   resultScope=scope;resultFilter=method;const token=++resultToken;resultRows=[];
   $("pResults").hidden=false;$("pResultsTitle").textContent=scope.pupilId?"Результаты: "+(pupils.find(p=>p.id===scope.pupilId)?.name||"Ребенок"):"Результаты класса "+clsName(scope.classId);
-  $("pResultsStatus").textContent="Загружаем сохраненные обследования…";$("pResultsTable").replaceChildren();$("pResultsCsv").disabled=true;$("pResultsWord").hidden=true;
+  $("pResultsStatus").textContent="Загружаем сохраненные обследования…";$("pResultsTable").replaceChildren();$("pFoundMethods").replaceChildren();$("pResultSummary").hidden=true;$("pResultsCsv").disabled=true;$("pResultsWord").hidden=true;
   try{
    const data=await api.scopeHistory(scope);if(token!==resultToken)return;
    const rows=[],failed=[];
@@ -99,9 +104,10 @@
    }
    resultRows=rows;const methods=[...new Set(rows.map(r=>r.method))].sort((a,b)=>a.localeCompare(b,"ru"));
    $("pResultsMethod").replaceChildren(new Option("Все методики",""),...methods.map(m=>new Option(m,m)));
-   if(!methods.includes(resultFilter))resultFilter="";$("pResultsMethod").value=resultFilter;
-   $("pResultsStatus").textContent="Записей: "+rows.length+(failed.length?" · Не удалось загрузить сохранений: "+failed.length:"")+". Показаны записи, связанные с профилями по идентификатору.";
-   paintResults();$("pResults").scrollIntoView({block:"start",behavior:"auto"});
+   if(!methods.includes(resultFilter))resultFilter=methods[0]||"";$("pResultsMethod").value=resultFilter;
+   const cards=$("pFoundMethods");for(const m of methods){const count=new Set(rows.filter(r=>r.method===m).map(r=>r.pupilId)).size;const b=btn(m+" · "+count,()=>{resultFilter=m;$("pResultsMethod").value=m;paintResults();});b.dataset.method=m;cards.append(b);}if(methods.length>1){const b=btn("Все методики",()=>{resultFilter="";$("pResultsMethod").value="";paintResults();});b.dataset.method="";cards.append(b);}
+   $("pResultsStatus").textContent=methods.length?"Найдены результаты по методикам: "+methods.length+(failed.length?". Не загружено сохранений: "+failed.length:""):"Связанных результатов пока нет. Старые обследования можно привязать во вкладке «Мои результаты и черновики».";
+   paintResults();
   }catch(e){if(token===resultToken)$("pResultsStatus").textContent="Не удалось загрузить результаты: "+e.message;}
  }
  function csvCell(v){let s=String(v??"");if(/^[=+@-]/.test(s.trimStart()))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
@@ -151,14 +157,14 @@
  $("pEditForm").onsubmit=e=>{e.preventDefault();run(async()=>{const name=$("pEditName").value.trim();if(!name)throw Error("Укажите имя.");await api.edit(selected,{name,class_id:$("pEditClass").value||null,archived:$("pEditArchived").checked});$("pEditDialog").close();await load();await open(selected);say("Профиль обновлен.");});};
  $("pClassMethod").onclick=()=>method({classId:group});$("pMethod").onclick=()=>method({pupil:selected});
  $("pMethodSearch").oninput=renderMethods;$("pMethodClose").onclick=()=>$("pMethodDialog").close();
- window.addEventListener("focus",()=>{if(selected&&!busy&&!$("psyWorkspace")?.hidden)void open(selected);});
+ window.addEventListener("focus",()=>{if(!$("pRosterContent").hidden&&!$("pPersonalContent").hidden&&!busy){if(selected)void open(selected);else if(classes.some(c=>c.id===group))void showResults({classId:group},resultFilter);}});
  let initialized=false;
  async function init(){
   if(initialized)return;initialized=true;
-  try{await load();$("pWork").hidden=false;say("Личные списки загружены. Для конфиденциальности используйте условные коды.");const id=query.get("pupil");if(id)await open(id);}catch(e){initialized=false;say(e.message,true);}
+  try{await load();$("pWork").hidden=false;say("Личные списки загружены. Для конфиденциальности используйте условные коды.");const id=query.get("pupil"),cid=query.get("classId");if(id){const p=pupils.find(x=>x.id===id);if(p){group=p.class_id||"none";await open(id);}}else if(cid&&classes.some(c=>c.id===cid)){group=cid;render();void showResults({classId:cid});}}catch(e){initialized=false;say(e.message,true);}
  }
  if($("psyWorkspace")){
   window.addEventListener("psy-person-workspace-open",()=>void init());
   if(!$("psyWorkspace").hidden)void init();
- }else void init();
+ }else if(location.hash==="#psySavedResults")zone("archive");else if(query.has("pupil")||query.has("classId")||query.has("work"))zone("roster");
 })();

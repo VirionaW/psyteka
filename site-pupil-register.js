@@ -74,5 +74,33 @@
   const {c,uid}=await ctx();
   return checked(c.from("psy_saved_assessments").select("id,title,method_name,created_at,updated_at,snapshot").eq("user_id",uid).eq("id",id).single());
  }
- window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace,scopeHistory,assessment});
+ // Link only unique, exact roster matches; never replace answers or infer identities.
+ async function linkSnapshot(snapshot,classId,pupilId=null){
+  const people=(await pupils()).filter(p=>pupilId?p.id===pupilId:classId&&p.class_id===classId);
+  if(!people.length)throw Error("В выбранном списке нет детей.");
+  const byId=new Map(people.map(p=>[p.id,p])),norm=s=>String(s||"").trim().replace(/\s+/g," ").toLocaleLowerCase("ru");
+  const byName=new Map();for(const p of people){const k=norm(p.name);byName.set(k,[...(byName.get(k)||[]),p]);}
+  const copy=JSON.parse(JSON.stringify(snapshot)),linked=new Set(),unmatched=new Set();
+  const mapRows=rows=>{const used=new Set();for(const r of rows||[]){const key=norm(r.name);if(!key&&!r.pupilId)continue;
+   if(pupilId&&!r.pupilId&&!(byName.get(key)||[]).length)continue;
+   if(pupilId&&r.pupilId&&r.pupilId!==pupilId)continue;
+   const matches=r.pupilId?(byId.has(r.pupilId)?[byId.get(r.pupilId)]:[]):(byName.get(key)||[]);
+   if(matches.length!==1||used.has(matches[0].id)||(!r.pupilId&&matches[0].archived)){unmatched.add(r.name||"Без имени");continue;}
+   const person=matches[0];used.add(person.id);linked.add(person.id);
+   if(!r.pupilId){r.pupilId=person.id;r.pupilNameAtSelection=r.name;}
+  }};
+  mapRows(copy.rows);for(const b of Object.values(copy.sociometryVariants?.banks||{}))mapRows(b.rows);
+  if(unmatched.size)throw Error("Не удалось однозначно связать "+unmatched.size+" строк. Проверьте имена и класс. Ничего не изменено.");
+  if(!linked.size)throw Error("Совпадающих участников не найдено. Ничего не изменено.");
+  return {snapshot:copy,count:linked.size};
+ }
+ async function attachAssessment(id,classId,pupilId=null){
+  const before=await assessment(id),linked=await linkSnapshot(before.snapshot,classId,pupilId);
+  if(!confirm("Связать сохранение с профилями: "+linked.count+"? Ответы и расчет останутся прежними."))return false;
+  const {c,uid}=await ctx();
+  const updated=await checked(c.from("psy_saved_assessments").update({snapshot:linked.snapshot,updated_at:new Date().toISOString()}).eq("user_id",uid).eq("id",id).eq("updated_at",before.updated_at).select("id").maybeSingle());
+  if(!updated)throw Error("Сохранение изменилось в другой вкладке. Откройте его заново.");
+  return true;
+ }
+ window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace,scopeHistory,assessment,linkSnapshot,attachAssessment});
 })();
