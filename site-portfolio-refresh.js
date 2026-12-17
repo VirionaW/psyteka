@@ -154,7 +154,7 @@
  }
  function materials(m,d,body){
   const instruction=clean(d?.instructions);
-  if(isQuestionnaire(m,d)&&instruction&&!$(".kid-instruction,.blank-instruction,.psy-guide-spoken",body)){
+  if(isQuestionnaire(m,d)&&directInstruction.test(instruction)&&!$(".kid-instruction,.blank-instruction,.psy-guide-spoken",body)){
    const wrap=section(body,"Инструкция",instruction);if(wrap)body.prepend(wrap);
   }
   if(d?.workflow==="phillips58"){
@@ -171,16 +171,129 @@
    }
   }
  }
- function render(m,d,tab,body,print){
-  clearDownload();body.classList.toggle("psy-portfolio-shared",["overview","instruction","materials"].includes(tab));if(tab==="overview"){overview(m,d,body);return;}
+ const sharedCopy=new WeakMap();
+ const instructionSelector=".kid-instruction,.blank-instruction,.psy-guide-spoken,.psy-mspss-script";
+ const directInstruction=/^(?:Прочитай(?:те)?|Посмотри(?:те)?|Отметь(?:те)?|Ответь(?:те)?|Выбери(?:те)?|Внимательно прочитай(?:те)?|Тебе предложат|Вам предложат|Перед тобой|Перед вами|Сейчас я|Представь(?:те)?|Нарисуй(?:те)?|Прослушай(?:те)?)/i;
+ function instructionNodes(root){
+  const found=all(instructionSelector,root).filter(n=>!n.closest(".psy-portfolio-legacy-hidden")&&clean(n.textContent));
+  // Existing plain-text instruction fields (not the examiner's procedure).
+  for(const h of all("h2,h3,h4",root)){
+   if(!/^(?:Нейтральная )?Инструкция(?: для чтения (?:ученику|ребенку)| для (?:ученика|участника|ребенка|оценивающего взрослого)| (?:ученику|участнику|ребенку|обследуемому)(?: – текст для чтения)?)?$/i.test(clean(h.textContent)))continue;
+   const n=h.nextElementSibling;
+   if(n&&n.matches("p,blockquote,div")&&!n.querySelector("table,input,button,a,svg,h2,h3,h4")&&directInstruction.test(clean(n.textContent))&&!found.includes(n))found.push(n);
+  }
+  for(const p of all("p",root)){
+   const lead=p.firstElementChild;
+   if(lead?.matches("strong,b")&&/^Инструкция[.:]?$/i.test(clean(lead.textContent))&&!found.includes(p))found.push(p);
+  }
+  return found;
+ }
+ function instructionText(n){
+  let t=clean(n?.textContent);
+  if(n?.firstElementChild?.matches("strong,b")&&/^Инструкция[.:]?$/i.test(clean(n.firstElementChild.textContent)))t=clean(t.replace(/^Инструкция[.:]?\s*/i,""));
+  return t.replace(/^«([\s\S]*)»$/,"$1");
+ }
+ function chooseInstruction(m,d,root){
+  if(d?.workflow==="phillips58")return clean(window.PSY_PHILLIPS?.studentInstruction||d.instructions);
+  // Separate child/parent forms must never acquire each other's instructions.
+  if(["scared41","snap26"].includes(d?.workflow)&&d.workflow==="scared41")return "";
+  const nodes=instructionNodes(root);
+  const preferred=nodes.filter(n=>!n.matches(".psy-guide-spoken"));
+  const text=[...new Set((preferred.length?preferred:nodes).map(instructionText).filter(Boolean))];
+  if(text.length===1)return text[0];
+  if(text.length>1)return "";
+  const spoken=clean(window.PSY_GUIDE_STANDARD?.data?.(m.name)?.spoken);
+  if(spoken)return spoken;
+  return directInstruction.test(clean(d?.instructions))?clean(d.instructions):"";
+ }
+ function canonicalGoal(m,d,fallback){
+  const o=window.PSY_PORTFOLIO_EDITS?.[m.name]||{};
+  return clean(window.PSY_CONTENT_OVERRIDES?.display?.(m,"goal",fallback||o.goal||d?.goal||m.goal||m.summary||"")??(fallback||o.goal||d?.goal||m.goal||m.summary||""));
+ }
+ function trimRedundant(body){
+  const exact=/^(?:Это не диагноз\.?|Для проведения используйте инструкцию и бланк данной методики\.?)$/i;
+  const sentence=/(^|[.!?]\s+)(?:Это не диагноз\.|Для проведения используйте инструкцию и бланк данной методики\.)(?=\s|$)/gi;
+  for(const n of all("p,li,small,blockquote,.notice",body)){
+   if(n.closest("table,.kid-instruction,.blank-instruction,.psy-guide-spoken,.psy-mspss-script,[data-psy-shared-copy],.psy-guide-verify")||n.children.length)continue;
+   const t=clean(n.textContent);
+   if(exact.test(t)){hide(n);continue;}
+   const next=clean(t.replace(sentence,"$1").replace(/\s{2,}/g," "));
+   if(next&&next!==t)n.textContent=next;
+  }
+ }
+ function sharedNode(n){if(n)n.dataset.psySharedCopy="true";}
+ function normalizeInstruction(body,text,tab){
+  if(!text)return;
+  const nodes=instructionNodes(body);
+  const first=nodes.find(n=>!n.matches(".psy-guide-spoken"))||nodes[0];
+  if(first){
+   sharedNode(first);
+   const h=first.previousElementSibling;
+   if(h?.matches("h2,h3,h4")&&/Инструкция/i.test(h.textContent)){sharedNode(h);h.textContent="Инструкция";}
+   if(first.matches(".psy-mspss-script"))first.textContent="«"+text+"»";
+   else if(first.firstElementChild?.matches("strong,b")&&/^Инструкция[.:]?$/i.test(clean(first.firstElementChild.textContent))){
+    const lead=first.firstElementChild;first.replaceChildren(lead,document.createTextNode(" "+text));
+   }else first.textContent=text;
+   for(const n of nodes){if(n===first)continue;sharedNode(n);hide(n);const p=n.previousElementSibling;if(p?.matches("h2,h3,h4")&&/Инструкция/i.test(p.textContent)){sharedNode(p);hide(p);}}
+  }else{
+   const wrap=section(body,"Инструкция",text);
+   if(wrap){sharedNode(wrap);if(tab==="materials")body.prepend(wrap);else{
+    const goal=all("h2,h3,h4",body).find(h=>/^Цель/i.test(clean(h.textContent)));
+    const target=goal?.nextElementSibling||$(".psy-guide-metadata",body);if(target)target.after(wrap);
+   }}
+  }
+ }
+ function normalizeGoal(body,text,tab){
+  if(!text)return;
+  const heads=all("h2,h3,h4",body).filter(h=>/^Цель(?: методики| программы| обследования)?$/i.test(clean(h.textContent))&&!h.closest(".psy-portfolio-legacy-hidden"));
+  let target=null;
+  for(const h of heads){
+   const n=h.nextElementSibling;
+   if(!n?.matches("p,blockquote,div")||n.querySelector("a,table,button,input,h2,h3,h4,svg"))continue;
+   sharedNode(h);sharedNode(n);
+   if(!target){n.textContent=text;target=n;}
+   else{hide(h);hide(n);}
+  }
+  if(!target&&tab==="instruction"){
+   const wrap=section(body,"Цель",text);if(wrap){sharedNode(wrap);$(".psy-guide-metadata",body)?.after(wrap);}
+  }
+ }
+ function synchronize(m,d,tab,body,options={}){
+  const source=document.createElement("template");
+  if(tab==="materials"&&typeof options.guideMarkup==="string")source.innerHTML=options.guideMarkup;
+  const instruction=chooseInstruction(m,d,tab==="materials"?source.content:body);
+  const goal=canonicalGoal(m,d,options.goal);
+  const state={instruction,goal,tab};
+  sharedCopy.set(body,state);
+  normalizeGoal(body,goal,tab);
+  normalizeInstruction(body,instruction,tab);
+  trimRedundant(body);
+  if(typeof options.overviewMarkup==="string"&&window.PSY_PORTFOLIO_VISUAL?.sharedGoal){
+   void window.PSY_PORTFOLIO_VISUAL.sharedGoal(m,options.overviewMarkup,goal).then(value=>{
+    if(sharedCopy.get(body)!==state||!body.isConnected||!value)return;
+    state.goal=value;normalizeGoal(body,value,tab);
+   }).catch(()=>{});
+  }
+ }
+ function afterPublished(body){
+  const state=sharedCopy.get(body);
+  if(!state)return;
+  normalizeGoal(body,state.goal,state.tab);
+  // The participant instruction was already normalized before mounting the editor.
+  // Leave the original nodes in place so old numbered publication keys stay valid.
+  trimRedundant(body);
+ }
+ function render(m,d,tab,body,print,options={}){
+  clearDownload();sharedCopy.delete(body);body.classList.toggle("psy-portfolio-shared",["overview","instruction","materials"].includes(tab));if(tab==="overview"){overview(m,d,body);trimRedundant(body);return;}
   if(!["instruction","materials"].includes(tab))return;
   if(window.PSY_GUIDE_STANDARD?.selectionUnsupported(m.name)){download(m,d,tab,body,print);return;}
   if(tab==="instruction")guide(m,d,body);else materials(m,d,body);
+  synchronize(m,d,tab,body,options);
   for(const n of all("button,a",body)){
    const t=clean(n.textContent);
    if(/^(С бланком|Без бланка|Открыть бланк|Распечатать А4|Посмотреть и распечатать|Скачать Word|Скачать бланк(?: для ученика)?|Скачать методику(?: · Word)?)$/i.test(t)||/^(Методика и ключ · Word|Бланк ученика · А4)$/i.test(t))hide(n);
   }
   download(m,d,tab,body,print);
  }
- window.PSY_PORTFOLIO_REFRESH={render,clearDownload};
+ window.PSY_PORTFOLIO_REFRESH={render,clearDownload,afterPublished};
 })();

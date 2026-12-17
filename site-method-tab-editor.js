@@ -28,8 +28,9 @@
   }catch(_){if(body.dataset.psyTabTicket!==ticket)return;}
   nodes.forEach((node,index)=>{
    const key=keyFor(method,tab,index),saved=published.get(key);
-   if(typeof saved==="string"&&saved.length&&node.isConnected)node.textContent=saved;
+   if(typeof saved==="string"&&saved.length&&node.isConnected&&!node.closest("[data-psy-shared-copy]"))node.textContent=saved;
   });
+  window.PSY_PORTFOLIO_REFRESH?.afterPublished?.(body);
   await Promise.resolve(identity?.ready);
   if(body.dataset.psyTabTicket!==ticket||!body.isConnected
     ||!identity?.user?.email_confirmed_at||!ADMIN.has(identity.role))return;
@@ -41,6 +42,7 @@
    const label=el("label",null,"Выберите фрагмент текста");
    const selection=el("select");selection.setAttribute("aria-label","Фрагмент для редактирования");
    nodes.forEach((node,i)=>{
+    if(node.closest("[data-psy-shared-copy]"))return;
     const option=el("option",null,(i+1)+". "+node.textContent.trim().slice(0,100));option.value=String(i);selection.append(option);
    });
    label.append(selection);
@@ -59,6 +61,7 @@
    dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
    save.addEventListener("click",async()=>{
     const index=Number(selection.value)||0,content=textarea.value.trim();
+    if(nodes[index]?.closest("[data-psy-shared-copy]")){info.textContent="Общий текст этой методики задается единым источником.";return;}
     if(!content||content.length>5000){info.textContent="Введите текст от 1 до 5000 символов.";return}
     save.disabled=true;info.textContent="Публикуем...";
     try{
@@ -66,6 +69,7 @@
       .insert({content_key:keyFor(method,tab,index),content_value:content});
      if(error)throw error;
      if(nodes[index]?.isConnected)nodes[index].textContent=content;
+     window.PSY_PORTFOLIO_REFRESH?.afterPublished?.(body);
      info.textContent="Опубликовано для посетителей.";
      close();
     }catch(e){info.textContent="Не удалось сохранить: "+(e?.message||"Ошибка соединения");save.disabled=false;}

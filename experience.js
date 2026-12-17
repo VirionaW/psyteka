@@ -515,7 +515,14 @@ function setTab(name){
    window.PSY_GUIDE_STANDARD.bind(()=>setTab('instruction'));
  }
  if(name==="overview")window.PSY_CONTENT_OVERRIDES?.applyPortfolioDOM?.(methodNow,body);
- if(mainTab)window.PSY_PORTFOLIO_REFRESH?.render(methodNow,DETAILS[methodNow.name],name,body,printMaterial);
+ if(mainTab){
+  const d=DETAILS[methodNow.name],o=window.PSY_PORTFOLIO_EDITS?.[methodNow.name]||{};
+  const goal=profileText(window.PSY_CONTENT_OVERRIDES?.display?.(methodNow,"goal",profileGoal(methodNow,d,o))??profileGoal(methodNow,d,o));
+  const options={goal};
+  if(name==="instruction"||name==="materials")options.overviewMarkup=viewOverview(methodNow);
+  if(name==="materials"&&!window.PSY_GUIDE_STANDARD?.selectionUnsupported(methodNow.name))options.guideMarkup=viewInstruction(methodNow);
+  window.PSY_PORTFOLIO_REFRESH?.render(methodNow,d,name,body,printMaterial,options);
+ }
  else {body.classList.remove("psy-portfolio-shared");window.PSY_PORTFOLIO_REFRESH?.clearDownload();}
  if(name==="overview")void window.PSY_PORTFOLIO_VISUAL?.onRender?.(methodNow,body);
  if((name==="instruction"||name==="materials")&&methodNow)

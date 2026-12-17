@@ -92,6 +92,11 @@
   const targets=plainTargets(context.root);
   context.targets=targets;
   targets.forEach((el,i)=>el.dataset.psyVisualText="t"+i);
+  const goal=context.root.querySelector(":scope > .psy-profile-description"),grid=context.root.querySelector(":scope > .psy-profile-indicators");
+  const heading=goal?.previousElementSibling,gridHeading=grid?.previousElementSibling;
+  if(goal&&grid&&heading?.tagName==="H3"&&gridHeading?.tagName==="H3"){
+   context.goalOrder={goal,heading,gridHeading};gridHeading.before(heading,goal);
+  }
  }
  function createCustom(entry){
   const wrapper=dom("div","psy-v-custom psy-v-block");
@@ -129,17 +134,13 @@
    if(context.editing)node.classList.add("psy-v-block");
   }
   const orderedIds=[...data.order.filter(id=>blocks.has(id)),...Array.from(blocks.keys()).filter(id=>!data.order.includes(id))];
-  // Preserve existing block/text IDs; apply the new default order only to an untouched layout.
-  if(!data.order.length){
-   const grid=root.querySelector(":scope > .psy-profile-indicators");
-   const goal=root.querySelector(":scope > .psy-profile-description");
-   const title=goal?.previousElementSibling,gridTitle=grid?.previousElementSibling;
-   if(grid&&goal&&title&&gridTitle&&title.tagName==="H3"&&gridTitle.tagName==="H3"){
-    const goalIds=[title.dataset.psyVisualBlock,goal.dataset.psyVisualBlock],gridId=grid.dataset.psyVisualBlock;
-    if(goalIds.every(x=>orderedIds.includes(x))&&orderedIds.includes(gridId)){
-     goalIds.forEach(x=>orderedIds.splice(orderedIds.indexOf(x),1));
-     orderedIds.splice(orderedIds.indexOf(gridId)+1,0,...goalIds);
-    }
+  // Keep the published block IDs, but always show the goal before the indicators.
+  if(context.goalOrder){
+   const {goal,heading,gridHeading}=context.goalOrder;
+   const ids=[heading.dataset.psyVisualBlock,goal.dataset.psyVisualBlock],anchor=gridHeading.dataset.psyVisualBlock;
+   if(ids.every(x=>orderedIds.includes(x))&&orderedIds.includes(anchor)){
+    ids.forEach(x=>orderedIds.splice(orderedIds.indexOf(x),1));
+    orderedIds.splice(orderedIds.indexOf(anchor),0,...ids);
    }
   }
   const fragment=document.createDocumentFragment();
@@ -524,5 +525,13 @@
    syncHeader();
   }).catch(()=>{ready=true});
  }
- window.PSY_PORTFOLIO_VISUAL={onRender,canLeave,syncHeader,canEdit:()=>administrator,reset:()=>{cache.clear()}};
+ async function sharedGoal(method,markup,fallback){
+  const tmp=document.createElement("div");tmp.innerHTML=markup;
+  const root=findRoot(tmp),node=root.querySelector(".psy-profile-description");
+  if(!node)return fallback;
+  const idx=plainTargets(root).indexOf(node);if(idx<0)return fallback;
+  const data=await getLayout(methodId(method)),value=data?.text?.["t"+idx];
+  return typeof value==="string"&&value.trim()?value:fallback;
+ }
+ window.PSY_PORTFOLIO_VISUAL={onRender,canLeave,syncHeader,sharedGoal,canEdit:()=>administrator,reset:()=>{cache.clear()}};
 })();

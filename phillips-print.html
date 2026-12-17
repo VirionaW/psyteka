@@ -70,6 +70,8 @@ td:nth-child(2),td:nth-child(3){width:33%}
 <script src="vendor/supabase-2.58.0.min.js?v=20261102"></script>
 <script src="site-account-identity.js?v=20261102auth4"></script>
 <script src="method-phillips.js?v=20261102phprint6"></script>
+<script src="site-method-portfolios.js?v=20261217copy1"></script>
+<script src="site-portfolio-profiles-v2.js?v=20261217copy1"></script>
 <script src="site-method-asset-manager.js?v=20261102printmove1"></script>
 <script>
 (function(){
@@ -95,7 +97,7 @@ td:nth-child(2),td:nth-child(3){width:33%}
  '<p class="source">На этом листе регистрируются ответы на исходные 58 вопросов. Текст вопросов предъявляется отдельно из опубликованного опросника.</p></section>';
  const keyYes=m.key.map((val,i)=>val==="yes"?i+1:null).filter(Boolean).join(", ");
  const guide='<article class="guide"><h1>Тест школьной тревожности Филлипса</h1><p class="subtitle">Руководство специалиста · 58 вопросов · ответы «Да» / «Нет»</p>'+
- '<h2>Цель</h2><p>Исследование характера школьной тревожности, связанной с учебой, проверкой знаний и отношениями в школе.</p>'+
+ '<h2>Цель</h2><p>'+esc(window.PSY_PORTFOLIO_EDITS?.["Тест школьной тревожности"]?.goal||window.PSY_FULL_METHODS?.["Тест школьной тревожности"]?.goal||"")+'</p>'+
  '<h2>Инструкция для чтения ученику</h2><div class="instruction">'+intro+'</div>'+
  '<h2>Проведение</h2><p>Предъявите все 58 вопросов исходного опросника в установленном порядке. Ученик отмечает «Да» или «Нет» на листе ответов. Проверьте отсутствие пропусков перед обработкой.</p>'+
  '<h2>Ключ и подсчет</h2><p>В ключе «Да»: '+esc(keyYes)+'. В остальных пунктах ключ «Нет». За каждый ответ, не совпадающий с ключом, начисляется 1 балл. Общая сумма – 0-58.</p>'+
