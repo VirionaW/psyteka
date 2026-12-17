@@ -49,7 +49,7 @@
     action.removeAttribute("aria-disabled");
    }
   });
-  document.querySelectorAll("#sidebar > .navgroup").forEach(nav=>{
+  document.querySelectorAll("#sidebar > .navgroup, #additionalTree [data-view=pmpk]").forEach(nav=>{
    const school=nav.dataset.view==="school";
    dot(nav,school?"yellow":"red",school?"Частично готова · в разработке":"В разработке",nav.querySelector(".nav-chevron"));
   });

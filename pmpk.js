@@ -295,8 +295,11 @@
  root.addEventListener("input",e=>{const el=e.target;if(el.matches("[data-meta],[data-task]"))storeValue(el)});
  root.addEventListener("change",e=>{const el=e.target;if(el.matches("[data-meta],[data-task]"))storeValue(el)});
  render();
- const navButton=document.querySelector('.navgroup[data-view="pmpk"]');
+ const navButton=document.querySelector('#sidebar [data-view="pmpk"]');
  if(navButton){
+ const revealParent=()=>{const parent=document.getElementById("additionalTree");if(parent){parent.hidden=false;document.querySelector('[aria-controls="additionalTree"]')?.setAttribute("aria-expanded","true");}};
+ if(document.body.dataset.area==="pmpk")revealParent();
+ navButton.addEventListener("click",revealParent);
   navButton.addEventListener("click",()=>{if(location.hash!=="#pmpk")history.replaceState(null,"",location.pathname+location.search+"#pmpk")});
   document.querySelectorAll('.navgroup[data-view]:not([data-view="pmpk"])').forEach(btn=>btn.addEventListener("click",()=>{if(location.hash==="#pmpk")history.replaceState(null,"",location.pathname+location.search)}));
   if(location.hash==="#pmpk")navButton.click();

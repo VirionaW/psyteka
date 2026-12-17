@@ -62,3 +62,12 @@
 .psy-multi-saved h3{margin:0 0 5px;color:var(--green,#246c4e)}
 .psy-multi-saved p{font-size:13px;line-height:1.55;color:var(--muted,#667e71)}
 .psy-multi-saved .site-btn{display:inline-block;margin:7px 0 12px}
+
+#modal .modalhead #psyMultiWorkspace{order:2;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:42px;padding:0 11px;margin:0;border:1px solid var(--line,#c9ddcf);border-radius:13px;background:var(--paper,#fff);color:var(--green,#276f50);font:600 13px/1.2 system-ui;cursor:pointer}
+#modal .modalhead #psyMultiWorkspace[hidden]{display:none!important}
+#modal .modalhead #psyMultiWorkspace:hover,#modal .modalhead #psyMultiWorkspace[aria-pressed=true]{background:var(--soft,#eff7f0)}
+#modal .modalhead #psyMultiWorkspace svg{flex:none;pointer-events:none}
+#modal .psy-multi-work-actions{display:flex;justify-content:flex-end}
+#modal .psy-multi-work-actions a{display:inline-flex;padding:8px 11px;border:1px solid var(--line,#b9d1c5);border-radius:8px;background:var(--paper,#fff);color:var(--green,#246c4e);text-decoration:none;font:600 12px/1.2 system-ui}
+#modal .psy-multi-work-actions a:hover{text-decoration:underline}
+@media(max-width:760px){#modal .modalhead #psyMultiWorkspace{min-height:36px;width:36px;padding:0}#modal .modalhead #psyMultiWorkspace span{display:none}}
