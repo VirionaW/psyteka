@@ -3,14 +3,14 @@
  const $=id=>document.getElementById(id),api=window.PSY_PUPILS;
  let classes=[],pupils=[],group="all",selected=null,methodTarget=null,seq=0,busy=false;
  const query=new URLSearchParams(location.search);
- function zone(view){$("pPersonalContent").hidden=false;$("pPersonalZone").setAttribute("aria-expanded","true");$("pRosterContent").hidden=view==="archive";$("psySavedResults").hidden=view!=="archive";$("pRosterTab").setAttribute("aria-pressed",String(view!=="archive"));$("pArchiveTab").setAttribute("aria-pressed",String(view==="archive"));if(view==="archive")window.dispatchEvent(new Event("psy-saved-results-open"));else void init();}
+ function zone(view,target=null){$("pPersonalContent").hidden=false;$("pPersonalZone").setAttribute("aria-expanded","true");$("pRosterContent").hidden=view==="archive";$("psySavedResults").hidden=view!=="archive";$("pRosterTab").setAttribute("aria-pressed",String(view!=="archive"));$("pArchiveTab").setAttribute("aria-pressed",String(view==="archive"));if(view==="archive")window.dispatchEvent(new CustomEvent("psy-saved-results-open",{detail:{pupilId:target}}));else void init();}
  $("pPersonalZone").onclick=()=>zone("roster");$("pRosterTab").onclick=()=>zone("roster");$("pArchiveTab").onclick=()=>zone("archive");
- $("pPersonAttach").onclick=()=>{zone("archive");window.dispatchEvent(new CustomEvent("psy-saved-results-target",{detail:{pupilId:selected}}));};
+ $("pPersonAttach").onclick=()=>zone("archive",selected);
  let workspaceSeq=0,workspacePerson=null,chosenMethods=new Set(),preferredMethod=query.get("methodId");
  let resultScope=null,resultToken=0,resultRows=[],resultFilter="";
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
  const btn=(label,fn)=>{const b=el("button",label,"org-btn");b.type="button";b.onclick=fn;return b;};
- const say=(s,error=false)=>{$("pStatus").textContent=s;$("pStatus").dataset.error=String(error);};
+ const say=(s,error=false)=>{$("pStatus").hidden=!s;$("pStatus").textContent=s;$("pStatus").dataset.error=String(error);};
  const norm=s=>String(s||"").trim().toLocaleLowerCase("ru");
  const clsName=id=>classes.find(c=>c.id===id)?.name||"Без класса";
  function fill(s,v){s.replaceChildren(new Option("Без класса",""));classes.forEach(c=>s.add(new Option(c.name,c.id)));s.value=v||"";}
@@ -68,7 +68,7 @@
   const names=new Map(persons.map(p=>[p.id,p.name])),snapshot=source.snapshot||{},result=[];
   const add=(rows,scores,variant="")=>(rows||[]).forEach((r,i)=>{
    if(!names.has(r?.pupilId))return;
-   result.push({id:source.id,pupilId:r.pupilId,name:names.get(r.pupilId),method:source.method_name,title:source.title,date:source.updated_at||source.created_at,variant,score:summarize(scores?.[i])});
+   result.push({id:source.id,pupilId:r.pupilId,name:names.get(r.pupilId),method:source.method_name,title:source.title,date:source.updated_at||source.created_at,variant,score:summarize(scores?.[i]),archivedScore:scores?.[i]??null});
   });
   const banks=snapshot.sociometryVariants?.banks;
   if(banks&&typeof banks==="object"&&Object.keys(banks).length){
@@ -76,18 +76,30 @@
   }else add(snapshot.rows,snapshot.scoreArchive?.results);
   return result;
  }
+ function metrics(z){
+  const out={};if(!z||typeof z!=="object")return out;
+  const fields={raw:"Балл",total:"Общий балл",overallScore:"Общий балл",score:"Балл",percent:"Процент",index:"Индекс",level:"Уровень",caption:"Интерпретация",interpretation:"Интерпретация"};
+  for(const [k,label] of Object.entries(fields))if(["number","string"].includes(typeof z[k]))out[label]=z[k]+(k==="percent"?"%":"");
+  if(Array.isArray(z.scales))for(const s of z.scales){if(!s||typeof s!=="object")continue;const label=s.name||s.label||s.title;const value=s.raw??s.score??s.total??s.percent??s.value;if(label&&["number","string"].includes(typeof value))out[String(label)]=String(value)+(s.raw==null&&s.score==null&&s.total==null&&s.percent!=null?"%":"");}
+  return out;
+ }
  const currentResults=()=>resultRows.filter(r=>!resultFilter||r.method===resultFilter);
+ function tableData(rows){
+  const columns=resultFilter?[...new Set(rows.flatMap(r=>Object.keys(metrics(r.archivedScore))))]:[];
+  const variant=rows.some(r=>r.variant),fallback=!columns.length||rows.some(r=>r.archivedScore==null||!Object.keys(metrics(r.archivedScore)).length);
+  return {headers:["Участник",...(!resultFilter?["Методика"]:[]),"Дата",...(variant?["Вариант"]:[]),...columns,...(fallback?["Результат"]:[])],values:r=>[r.name,...(!resultFilter?[r.method]:[]),new Date(r.date).toLocaleDateString("ru-RU"),...(variant?[r.variant||""]:[]),...columns.map(k=>metrics(r.archivedScore)[k]??""),...(fallback?[Object.keys(metrics(r.archivedScore)).length&&columns.length?"":r.score]:[])]};
+ }
  function paintResults(){
   const host=$("pResultsTable"),rows=currentResults();host.replaceChildren();
   $("pResultsCsv").disabled=!rows.length;$("pResultsWord").hidden=!rows.length;$("pResultSummary").hidden=!rows.length;
   $("pFoundMethods").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.method===resultFilter)));
-  if(rows.length){const count=new Set(rows.map(r=>r.pupilId)).size,scored=rows.filter(r=>r.score!=="Расчет не зафиксирован").length;$("pResultSummaryText").textContent=(resultFilter?resultFilter+". ":"")+"Участников с сохраненными записями: "+count+". Записей с зафиксированным расчетом: "+scored+" из "+rows.length+".";}
+  if(rows.length){const count=new Set(rows.map(r=>r.pupilId)).size,scored=rows.filter(r=>r.score!=="Расчет не зафиксирован").length;$("pResultSummaryText").textContent=(resultFilter?resultFilter+". ":"")+"Участников с сохраненными записями: "+count+". Записей с зафиксированным расчетом: "+scored+" из "+rows.length+".";if(resultFilter){const levels=new Map();for(const r of rows){const level=r.archivedScore?.level;if(typeof level==="string"&&level.trim())levels.set(level,(levels.get(level)||0)+1);}if(levels.size)$("pResultSummaryText").textContent+=" Распределение сохраненных уровней: "+[...levels].map(([level,n])=>level+" – "+n).join("; ")+".";}}
   if(resultScope){const q=new URLSearchParams(resultScope.pupilId?{pupil:resultScope.pupilId}:{classId:resultScope.classId});if(resultFilter)q.set("method",resultFilter);$("pResultsWord").href="/report-builder?"+q;}
   if(!rows.length){host.textContent="Нет связанных результатов по выбранным параметрам.";return;}
   const table=el("table"),head=el("thead"),tr=el("tr");
-  ["Участник","Методика","Сохранение","Дата","Вариант","Результат",""].forEach(x=>tr.append(el("th",x)));head.append(tr);table.append(head);
+  const view=tableData(rows);[...view.headers,""].forEach(x=>tr.append(el("th",x)));head.append(tr);table.append(head);
   const body=el("tbody");rows.forEach(r=>{
-   const line=el("tr");[r.name,r.method,r.title,new Date(r.date).toLocaleDateString("ru-RU"),r.variant||"—",r.score].forEach(x=>line.append(el("td",x)));
+   const line=el("tr");view.values(r).forEach((x,i)=>{const cell=el("td");if(i===0&&!resultScope?.pupilId){const link=el("button",x,"psy-person-link");link.type="button";link.onclick=()=>void open(r.pupilId);cell.append(link);}else cell.textContent=x;line.append(cell);});
    const cell=el("td"),a=el("a","Открыть","org-btn");a.href="/library?"+new URLSearchParams({method:r.method,assessment:r.id,pupil:r.pupilId});a.target="_blank";a.rel="noopener noreferrer";cell.append(a);line.append(cell);body.append(line);
   });table.append(body);host.append(table);
  }
@@ -117,7 +129,7 @@
  $("pPersonResults").onclick=()=>{if(selected)void showResults({pupilId:selected});};
  $("pResultsCsv").onclick=()=>{
   const rows=currentResults();if(!rows.length)return;
-  const lines=[["Участник","Методика","Сохранение","Дата","Вариант","Результат"],...rows.map(r=>[r.name,r.method,r.title,new Date(r.date).toLocaleDateString("ru-RU"),r.variant,r.score])].map(r=>r.map(csvCell).join(";")).join("\r\n");
+  const view=tableData(rows),lines=[view.headers,...rows.map(view.values)].map(r=>r.map(csvCell).join(";")).join("\r\n");
   const url=URL.createObjectURL(new Blob(["\ufeff",lines],{type:"text/csv;charset=utf-8"}));const a=el("a");a.href=url;a.download="Результаты обследований.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  function renderWorkspaceOptions(){
@@ -161,7 +173,7 @@
  let initialized=false;
  async function init(){
   if(initialized)return;initialized=true;
-  try{await load();$("pWork").hidden=false;say("Личные списки загружены. Для конфиденциальности используйте условные коды.");const id=query.get("pupil"),cid=query.get("classId");if(id){const p=pupils.find(x=>x.id===id);if(p){group=p.class_id||"none";await open(id);}}else if(cid&&classes.some(c=>c.id===cid)){group=cid;render();void showResults({classId:cid});}}catch(e){initialized=false;say(e.message,true);}
+  try{await load();$("pWork").hidden=false;say("");const id=query.get("pupil"),cid=query.get("classId");if(id){const p=pupils.find(x=>x.id===id);if(p){group=p.class_id||"none";await open(id);}}else if(cid&&classes.some(c=>c.id===cid)){group=cid;render();void showResults({classId:cid});}}catch(e){initialized=false;say(e.message,true);}
  }
  if($("psyWorkspace")){
   window.addEventListener("psy-person-workspace-open",()=>void init());

@@ -3,8 +3,8 @@
  const list=document.getElementById("psyResultsList");if(!list)return;
  const cloud=window.PSY_CLOUD;
  let targetPupil=null;
- window.addEventListener("psy-saved-results-target",e=>{targetPupil=e.detail?.pupilId||null;void refresh();});
- window.addEventListener("psy-saved-results-open",()=>void refresh());
+ let refreshToken=0;
+ window.addEventListener("psy-saved-results-open",e=>{targetPupil=e.detail?.pupilId||null;void refresh();});
  function text(node,value){node.textContent=value}
  const make=(tag,klass)=>{const n=document.createElement(tag);if(klass)n.className=klass;return n};
 
@@ -39,12 +39,13 @@
   }catch(e){multiList.textContent="Не удалось загрузить наборы: "+String(e.message||"ошибка подключения");}
  }
  async function refresh(){
+  const token=++refreshToken,selectedPupil=targetPupil;
   if(!cloud){text(list,"Облачное хранилище недоступно.");return}
   text(list,"Загрузка сохраненных обследований…");
   await renderMultiWorkspaces();
   try{
    const [data,drafts]=await Promise.all([cloud.listAssessments(),cloud.listDrafts()]);
-   list.replaceChildren();
+   if(token!==refreshToken)return;list.replaceChildren();
    if(!data.length&&!drafts.length){text(list,"Сохраненных результатов пока нет. Начните обработку методики – черновик автоматически появится здесь.");return}
    if(drafts.length){
     const head=make("h3");text(head,"Автосохраненные черновики");list.append(head);
@@ -114,10 +115,10 @@
     const merge=make("a","site-btn");
     merge.href="/report-builder?assessment="+encodeURIComponent(item.id);
     text(merge,"В общий документ");
-    const attach=make("button","site-btn");attach.type="button";text(attach,targetPupil?"Добавить ребенку":"Связать с классом");attach.onclick=async()=>{attach.disabled=true;try{const api=window.PSY_PUPILS;if(!api)throw Error("Рабочая зона недоступна.");if(targetPupil){if(await api.attachAssessment(item.id,null,targetPupil))alert("Результат связан с профилем ребенка.");return;}const classes=await api.classes();const dialog=make("dialog","org-dialog"),heading=make("h2"),select=make("select","org-input"),apply=make("button","org-btn"),cancel=make("button","org-btn"),status=make("p");text(heading,"Выберите класс");select.add(new Option("Выберите класс",""));classes.forEach(c=>select.add(new Option(c.name,c.id)));text(apply,"Связать");text(cancel,"Отмена");apply.type=cancel.type="button";cancel.onclick=()=>dialog.close();apply.onclick=async()=>{if(!select.value)return;apply.disabled=true;try{if(await api.attachAssessment(item.id,select.value)){dialog.close();alert("Результаты связаны с классом.");}}catch(e){text(status,e.message);}finally{apply.disabled=false;}};dialog.append(heading,select,apply,cancel,status);dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();}catch(e){alert(e.message)}finally{attach.disabled=false;}};
+    const attach=make("button","site-btn");attach.type="button";text(attach,selectedPupil?"Добавить ребенку":"Связать с классом");attach.onclick=async()=>{attach.disabled=true;try{const api=window.PSY_PUPILS;if(!api)throw Error("Рабочая зона недоступна.");if(selectedPupil){if(await api.attachAssessment(item.id,null,selectedPupil))alert("Результат связан с профилем ребенка.");return;}const classes=await api.classes();const dialog=make("dialog","org-dialog"),heading=make("h2"),select=make("select","org-input"),apply=make("button","org-btn"),cancel=make("button","org-btn"),status=make("p");text(heading,"Выберите класс");select.add(new Option("Выберите класс",""));classes.forEach(c=>select.add(new Option(c.name,c.id)));text(apply,"Связать");text(cancel,"Отмена");apply.type=cancel.type="button";cancel.onclick=()=>dialog.close();apply.onclick=async()=>{if(!select.value)return;apply.disabled=true;try{if(await api.attachAssessment(item.id,select.value)){dialog.close();alert("Результаты связаны с классом.");}}catch(e){text(status,e.message);}finally{apply.disabled=false;}};dialog.append(heading,select,apply,cancel,status);dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();}catch(e){alert(e.message)}finally{attach.disabled=false;}};
     actions.append(open,merge,preview,attach,del);row.append(desc,actions);list.append(row);
    }
-  }catch(e){text(list,"Не удалось загрузить результаты. "+e.message)}
+  }catch(e){if(token===refreshToken)text(list,"Не удалось загрузить результаты. "+e.message)}
  }
  if(!document.getElementById("psySavedResults")?.hidden)Promise.resolve(cloud?.ready).then(refresh);
  window.addEventListener("psy-person-workspace-open",()=>void renderMultiWorkspaces());
