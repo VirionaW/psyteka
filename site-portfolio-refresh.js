@@ -111,7 +111,8 @@
    for(const p of all("p",body))if(/Бланк для регистрации ответов по 58 пунктам/i.test(p.textContent))hide(p);
    const wrap=el("section","psy-guide-new-section psy-ph-response-sheet");wrap.dataset.psyPresentationOnly="true";
    const table=el("table","questions-table"),head=table.createTHead().insertRow();["№","Да","Нет","№","Да","Нет"].forEach(x=>head.append(el("th",null,x)));
-   const tb=table.createTBody();for(let i=1;i<=29;i++){const tr=tb.insertRow();[i,"□","□",i+29,"□","□"].forEach(x=>tr.append(el("td",null,x)))}wrap.append(table);body.append(wrap);
+   const tb=table.createTBody();for(let i=1;i<=29;i++){const tr=tb.insertRow();[i,"","",i+29,"",""].forEach(x=>tr.append(el("td",null,x)))}wrap.append(table);body.append(wrap);
+   const source=el("a",null,"Полный опросник");source.href=d.source;source.target="_blank";source.rel="noopener noreferrer";const p=el("p");p.append(source);wrap.append(p);
   }
   for(const p of all("p,blockquote",body)){
    const t=clean(p.textContent);

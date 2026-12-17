@@ -129,6 +129,19 @@
    if(context.editing)node.classList.add("psy-v-block");
   }
   const orderedIds=[...data.order.filter(id=>blocks.has(id)),...Array.from(blocks.keys()).filter(id=>!data.order.includes(id))];
+  // Preserve existing block/text IDs; apply the new default order only to an untouched layout.
+  if(!data.order.length){
+   const grid=root.querySelector(":scope > .psy-profile-indicators");
+   const goal=root.querySelector(":scope > .psy-profile-description");
+   const title=goal?.previousElementSibling,gridTitle=grid?.previousElementSibling;
+   if(grid&&goal&&title&&gridTitle&&title.tagName==="H3"&&gridTitle.tagName==="H3"){
+    const goalIds=[title.dataset.psyVisualBlock,goal.dataset.psyVisualBlock],gridId=grid.dataset.psyVisualBlock;
+    if(goalIds.every(x=>orderedIds.includes(x))&&orderedIds.includes(gridId)){
+     goalIds.forEach(x=>orderedIds.splice(orderedIds.indexOf(x),1));
+     orderedIds.splice(orderedIds.indexOf(gridId)+1,0,...goalIds);
+    }
+   }
+  }
   const fragment=document.createDocumentFragment();
   for(const id of orderedIds)fragment.append(blocks.get(id));
   root.append(fragment);
