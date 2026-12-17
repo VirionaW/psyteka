@@ -1193,3 +1193,20 @@ html.dark .psy-avatar-crop{background:#20382c;color:#e4f0e8;border-color:#496c54
 html.dark .psy-avatar-crop p{color:#b9cbbf}
 html.dark .psy-avatar-crop-actions button{background:#294836;color:#e6efe9;border-color:#52735c}
 html.dark .psy-avatar-crop-actions #avatarCropSave{background:#41775a;color:#fff}
+
+body[data-account="profile"] .psy-studio-grid[data-active-panel="information"] #profileForm{max-width:none!important;width:100%!important;box-sizing:border-box!important}
+body[data-account="profile"] #profileForm .psy-specialist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,42px);align-items:start}
+.psy-specialist-section{min-width:0}.psy-specialist-section h3{margin:0 0 17px;font-size:19px;color:inherit}
+.psy-specialist-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.psy-specialist-fields>div{min-width:0}.psy-specialist-fields .psy-field-wide{grid-column:1/-1}
+body[data-account="profile"] #profileForm .psy-specialist-grid :is(input,select,textarea){width:100%;min-width:0;box-sizing:border-box}
+body[data-account="profile"] #profileForm .psy-specialist-grid label{display:block;margin:12px 0 7px}
+body[data-account="profile"] #profileForm .psy-specialist-grid textarea{resize:vertical;border:1px solid #bfd4c7;border-radius:10px;padding:12px;background:inherit;color:inherit;font:inherit}
+.psy-role-add{display:flex;align-items:center;gap:8px}.psy-role-add select{flex:1}
+body[data-account="profile"] #profileForm #accAddRole{flex:none;padding:9px 12px;border:1px solid #a9cbb6;border-radius:9px;background:#e8f3eb;color:#246648;font:650 13px system-ui;cursor:pointer}
+.psy-role-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.psy-role-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #bad5c4;background:#e9f4ed;color:#246648;border-radius:18px;font-size:12px}
+body[data-account="profile"] #profileForm .psy-role-chip button{border:0;background:transparent;color:inherit;padding:0 3px;min-width:20px;min-height:20px;font-size:17px;cursor:pointer}
+html.dark .psy-role-chip,html.dark body[data-account="profile"] #profileForm #accAddRole{background:#294836;color:#e4f0e8;border-color:#52735c}
+.psy-avatar-crop #avatarCropQuality{font-size:12px;color:#94662e;margin:8px 0}.psy-avatar-crop #avatarCropQuality:empty{display:none}
+.psy-avatar-crop-actions button:disabled{opacity:.5;cursor:wait}
+@media(max-width:1050px){body[data-account="profile"] #profileForm .psy-specialist-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.psy-specialist-fields{grid-template-columns:1fr}}

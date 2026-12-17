@@ -8,7 +8,7 @@
    btn.setAttribute("aria-pressed",String(dark));
    btn.setAttribute("aria-label",dark?"Включить светлую тему":"Включить темную тему");
    const icon=btn.querySelector(".site-theme-icon"),label=btn.querySelector(".site-theme-label");
-   if(icon){if(icon.tagName?.toLowerCase()==="svg")icon.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>';else icon.textContent=dark?"☀":"☾";}
+   if(icon){const graphic=dark?"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42\"/>":"<path d=\"M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 9 9 0 1 0 20.5 14.2Z\"/>";if(icon.tagName?.toLowerCase()==="svg"){icon.innerHTML=graphic;}else{const replacement=doc.createElementNS("http://www.w3.org/2000/svg","svg");replacement.setAttribute("class","site-theme-icon");replacement.setAttribute("viewBox","0 0 24 24");replacement.setAttribute("aria-hidden","true");replacement.innerHTML=graphic;icon.replaceWith(replacement);}}
    if(label)label.textContent=dark?"Светлая тема":"Темная тема";
   });
   const meta=doc.querySelector('meta[name="theme-color"]');
@@ -26,6 +26,11 @@
   }
   buttonState();
  }
+ function normalizeSettingsIcons(){
+  const markup="<svg class=\"psy-settings-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.72v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.72l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>";
+  doc.querySelectorAll('a.round-link[href="settings.html"],a.round-link[href="/settings"],a.header-gear,.psy-profile-gear,#psyTabSettings .psy-nav-icon').forEach(el=>{el.innerHTML=markup;el.classList.add("psy-centered-settings");});
+ }
+ normalizeSettingsIcons();
  applyTheme(getTheme(),false);
  doc.querySelectorAll(".site-theme-btn").forEach(btn=>btn.addEventListener("click",()=>applyTheme(root.classList.contains("dark")?"light":"dark",true)));
  // Оставляем переключатель библиотеки синхронным с общей настройкой.
@@ -43,7 +48,7 @@
    try{
     if(key)raw=localStorage.getItem(key)||"";
     if(pkey){const p=JSON.parse(localStorage.getItem(pkey)||"{}");
-      name=(p.name||"Специалист").trim().charAt(0).toUpperCase()||"С";}
+      name=(p.name||p.firstName||"Специалист").trim().charAt(0).toUpperCase()||"С";}
    }catch(_){}
    const valid=/^data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(raw);
    doc.querySelectorAll('a.round-link[href="profile.html"],a.header-avatar[href="profile.html"],a.round-link[href="/profile"],a.header-avatar[href="/profile"]').forEach(link=>{
