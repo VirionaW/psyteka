@@ -4,16 +4,24 @@ const $=s=>document.querySelector(s);
 const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const topics=['Адаптация','Тревожность','Самооценка','Творчество','Семья','Внимание','Память','Мышление','Нейропсихология','СДВГ','Настроение','Агрессия','Общение','Мотивация','Мониторинг риска','ПМПК','Программы'];
 const icons={'Адаптация':'⌂','Тревожность':'☁','Самооценка':'☺','Творчество':'✦','Семья':'♧','Внимание':'◎','Память':'▦','Мышление':'◇','Нейропсихология':'↔','СДВГ':'✳','Настроение':'◡','Агрессия':'ϟ','Общение':'▣','Мотивация':'✿','Мониторинг риска':'❧','ПМПК':'◇','Программы':'▤'};
-const state={view:'school',topic:'',query:'',category:'',format:''};
+const state={view:'school',topic:'',query:'',category:'',format:'',group:''};
+const schoolGroups=[['','Все'],['diagnostics','Диагностика'],['correction','Коррекционная работа'],['parents','Работа с родителями'],['teachers','Работа с учителями']];
+function schoolGroupMatches(m){
+ const isProgram=m.theme==='Программы';
+ const parentNames=new Set(['Опросник родительского отношения','Опросник взаимодействия родитель - ребенок (ВРР)','PARI','Воспитываем вместе: проблемы, поиски решения','SNAP-IV-26','Vanderbilt Assessment Scales','Conners Rating Scales','ADHD Rating Scale-5','BRIEF-2','Сильные стороны и трудности (SDQ)','SCARED']);
+ const teacherNames=new Set(['SNAP-IV-26','Vanderbilt Assessment Scales','Conners Rating Scales','ADHD Rating Scale-5','BRIEF-2','Сильные стороны и трудности (SDQ)']);
+ return !state.group||(state.group==='diagnostics'&&!isProgram)||(state.group==='correction'&&isProgram)||(state.group==='parents'&&parentNames.has(m.name))||(state.group==='teachers'&&teacherNames.has(m.name));
+}
+function schoolHeading(){return state.topic||schoolGroups.find(([id])=>id===state.group&&id)?.[1]||'Школьные материалы';}
 const schoolRestore=window.PSY_LIBRARY_RELOAD&&window.PSY_LIBRARY_SNAPSHOT?.area==='school'
  ?window.PSY_LIBRARY_SNAPSHOT.school:null;
 if(schoolRestore){
- for(const k of ['topic','query','category','format']){
+ for(const k of ['topic','query','category','format','group']){
   if(typeof schoolRestore[k]==='string')state[k]=schoolRestore[k];
  }
 }
 window.PSY_LIBRARY_CARD_STATE=state;
-$('#topics').innerHTML='<button class="topic-btn topic-all" type="button" id="showAllMaterials">Все материалы</button>'+topics.filter(t=>t!=='Программы'&&t!=='ПМПК').map(t=>'<button class="topic-btn" data-topic="'+escapeHTML(t)+'">'+escapeHTML(t)+'</button>').join('');
+$('#topics').innerHTML=schoolGroups.map(([id,label])=>'<button class="topic-btn'+(!id?' topic-all':'')+'" type="button" data-school-group="'+id+'"'+(!id?' id="showAllMaterials"':'')+'>'+label+'</button>').join('');
 $('#category').innerHTML+=[...new Set(C.map(x=>x.theme))].map(t=>'<option value="'+escapeHTML(t)+'">'+escapeHTML(t)+'</option>').join('');
 if(schoolRestore){
  $('#search').value=state.query;
@@ -27,10 +35,10 @@ function render(){
  const out=C.filter(m=>{
   const card=window.PSY_SCHOOL_CARDS?.compose(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)||{};
   const hay=[m.name,m.author,m.theme,m.goal,card.author,card.type,card.age,card.quantity,card.summary].join(' ').toLowerCase();
-  return (!state.topic||m.theme===state.topic)&&(!state.category||m.theme===state.category)&&(!state.query||hay.includes(state.query.toLowerCase()))&&(!state.format||window.PSY_SCHOOL_CARDS?.classify(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)===state.format);
+  return schoolGroupMatches(m)&&(!state.topic||m.theme===state.topic)&&(!state.category||m.theme===state.category)&&(!state.query||hay.includes(state.query.toLowerCase()))&&(!state.format||window.PSY_SCHOOL_CARDS?.classify(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)===state.format);
  });
  $('#resultCount').textContent='Найдено: '+out.length;
- $('#listHeading').textContent=state.topic||'Школьные материалы';
+ $('#listHeading').textContent=schoolHeading();
  $('#catalog').innerHTML=out.length?out.map(m=>{
   const details=window.PSY_SCHOOL_CARDS?.compose(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)||{};
   const tags=[details.type||m.format,details.age||'',details.quantity||''].filter(Boolean);
@@ -40,7 +48,11 @@ function render(){
  }).join(''):'<p>По этим фильтрам ничего не найдено.</p>';
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openMethod(C.find(m=>m.id===b.dataset.open)));
 }
-$('#showAllMaterials').onclick=()=>{state.topic='';state.query='';state.category='';state.format='';$('#search').value='';$('#category').value='';$('#format').value='';selectView('school');highlight();render();document.querySelector('.main')?.scrollTo?.({top:0})};
+document.querySelectorAll('[data-school-group]').forEach(b=>b.onclick=()=>{
+ state.group=b.dataset.schoolGroup;state.topic='';state.query='';state.category='';state.format='';
+ $('#search').value='';$('#category').value='';$('#format').value='';
+ selectView('school');highlight();render();document.querySelector('.main')?.scrollTo?.({top:0});
+});
 $('#search').oninput=e=>{state.query=e.target.value;render()};$('#category').onchange=e=>{state.category=e.target.value;render()};$('#format').onchange=e=>{state.format=e.target.value;render();highlight()};
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{state.topic=b.dataset.topic;state.category='';$('#category').value='';selectView('school');highlight();render();document.querySelector('.main').scrollTo?.({top:0})});
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
@@ -58,7 +70,7 @@ document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{
  if(b.dataset.view==='information'){state.topic='';selectView('information');highlight();}
  child.hidden=!child.hidden;b.setAttribute('aria-expanded',String(!child.hidden));
 });
-function highlight(){document.querySelectorAll('.navgroup,.topic-btn').forEach(b=>b.classList.toggle('active',b.id==='showAllMaterials'?state.view==='school'&&!state.topic&&!state.category&&!state.query&&!state.format:b.dataset.view===state.view||(!!b.dataset.topic&&b.dataset.topic===state.topic)))}
+function highlight(){document.querySelectorAll('.navgroup,.topic-btn').forEach(b=>b.classList.toggle('active',b.hasAttribute('data-school-group')?state.view==='school'&&state.group===b.dataset.schoolGroup:b.dataset.view===state.view||(!!b.dataset.topic&&b.dataset.topic===state.topic)))}
 function selectView(view){state.view=view;$('#schoolView').hidden=view!=='school';$('#resourceView').hidden=view==='school'||view==='pmpk'||view==='preschool'||view==='special';$('#preschoolView').hidden=view!=='preschool';$('#specialView').hidden=view!=='special';$('#pmpkView').hidden=view!=='pmpk';/* При выборе материала мобильное меню остается открытым до явного закрытия. */if(view==='school'){render();return}if(view==='pmpk'||view==='preschool'||view==='special')return;const content={
 preschool:['Детский сад','Материалы для наблюдения, игровой деятельности, адаптации и развития детей дошкольного возраста.',[['Адаптация в детском саду','Маршруты сопровождения детей дошкольного возраста.'],['Познавательная и игровая деятельность','Наблюдение за игрой, общением и развитием.']]],
 adults:['Взрослые','Раздел для работы с родителями, педагогами и другими взрослыми.',[['Консультирование','Материалы для профессиональной беседы.'],['Профилактика выгорания','Инструменты и программы после проверки версий.']]],

@@ -19,16 +19,12 @@
   });
  }
  const byId=new Map(data.map(m=>[m.id,m]));
- const groups=["Диагностика и наблюдение","Мониторинг"];
- const chevron='<span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="chevron-right" d="m9 6 6 6-6 6"></path><path class="chevron-down" d="m6 9 6 6 6-6"></path></svg></span>';
- tree.innerHTML='<button class="topic-btn topic-all" type="button" data-special-all>Все материалы</button>'+groups.map((g,i)=>{
-  const topics=[...new Set(data.filter(m=>m.group===g).map(m=>m.topic))];
-  return '<button class="section-toggle" type="button" data-special-toggle="specialGroup'+i+'" aria-controls="specialGroup'+i+'" aria-expanded="'+(i===0)+'">'+esc(g)+chevron+'</button>'+
-   '<div class="nested special-tree-nested" id="specialGroup'+i+'" '+(i===0?"":"hidden")+'><button class="topic-btn" type="button" data-special-group="'+esc(g)+'" data-special-topic="">Все материалы раздела</button>'+
-   topics.map(t=>'<button class="topic-btn" type="button" data-special-group="'+esc(g)+'" data-special-topic="'+esc(t)+'">'+esc(t)+'</button>').join("")+'</div>';
- }).join("");
+ const groups=[...new Set(["Диагностика и наблюдение","Коррекционно-развивающая работа","Мониторинг",...data.map(m=>m.group)])];
+ tree.innerHTML='<button class="topic-btn topic-all" type="button" data-special-all>Все</button>'+groups.map(g=>'<button class="topic-btn" type="button" data-special-group="'+esc(g)+'" data-special-topic="">'+esc(g)+'</button>').join("");
  let group="",topic="",query="",phase="";
  function cards(){
+  const topicSelect=root.querySelector("#specialTopic");
+  if(topicSelect){topicSelect.innerHTML='<option value="">Все направления</option>'+[...new Set(data.filter(m=>!group||m.group===group).map(m=>m.topic))].map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");topicSelect.value=topic;}
   const matches=data.filter(m=>(!group||m.group===group)&&(!topic||m.topic===topic)&&(!phase||m.ages.includes(phase))&&(!query||[m.title,m.topic,m.group,m.goal,m.format].join(" ").toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru"))));
   root.querySelector("#specialHeading").textContent=topic||group||"Материалы по ОВЗ и инвалидности";
   root.querySelector("#specialCount").textContent="Найдено: "+matches.length;
@@ -38,8 +34,8 @@
    '<div class="tags"><span class="tag">'+esc(m.format)+'</span><span class="tag">'+esc(m.ageLabel)+'</span>'+(m.count?'<span class="tag">'+esc(m.count)+'</span>':'')+'</div><p class="method-card-summary">'+esc(m.goal)+'</p>'+
    '<div class="actions"><button type="button" class="btn primary" data-special-open="'+esc(m.id)+'">Открыть методику</button></div></article>';
   }).join("")||'<p class="special-empty">По выбранным параметрам материалов нет. Измените направление или возрастную группу.</p>';
-  tree.querySelectorAll("[data-special-group]").forEach(b=>b.classList.toggle("active",!!group&&b.dataset.specialGroup===group&&b.dataset.specialTopic===topic));
-  tree.querySelector("[data-special-all]")?.classList.toggle("active",!group&&!topic);
+  tree.querySelectorAll("[data-special-group]").forEach(b=>b.classList.toggle("active",!!group&&b.dataset.specialGroup===group));
+  tree.querySelector("[data-special-all]")?.classList.toggle("active",!group);
  }
  function choose(g,t){group=g;topic=t;query="";root.querySelector("#specialSearch").value="";if(typeof selectView==="function")selectView("special");cards();root.scrollIntoView({block:"start"});}
  tree.addEventListener("click",e=>{
@@ -48,8 +44,9 @@
   if(e.target.closest("[data-special-all]")){choose("","");return;}
   const b=e.target.closest("[data-special-group]");if(b)choose(b.dataset.specialGroup,b.dataset.specialTopic||"");
  });
- root.innerHTML='<div class="filters special-filters"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="specialSearch" type="search" placeholder="Название, направление, потребность..." aria-label="Поиск по материалам ОВЗ"></label><label class="special-age-field"><span class="visually-hidden">Возрастная группа</span><select id="specialAge" aria-label="Возрастная группа"><option value="">Все возрастные группы</option><option>Дошкольники</option><option>Школьники</option><option>Взрослые</option></select></label></div><div class="subbar special-subbar"><h2 id="specialHeading">Материалы по ОВЗ и инвалидности</h2><span id="specialCount"></span></div><div class="special-cards catalog" id="specialCards"></div>';
+ root.innerHTML='<div class="filters special-filters"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="specialSearch" type="search" placeholder="Название, направление, потребность..." aria-label="Поиск по материалам ОВЗ"></label><select id="specialTopic" aria-label="Направление"><option value="">Все направления</option></select><label class="special-age-field"><span class="visually-hidden">Возрастная группа</span><select id="specialAge" aria-label="Возрастная группа"><option value="">Все возрастные группы</option><option>Дошкольники</option><option>Школьники</option><option>Взрослые</option></select></label></div><div class="subbar special-subbar"><h2 id="specialHeading">Материалы по ОВЗ и инвалидности</h2><span id="specialCount"></span></div><div class="special-cards catalog" id="specialCards"></div>';
  root.querySelector("#specialSearch").addEventListener("input",e=>{query=e.target.value;cards();});
+ root.querySelector("#specialTopic").addEventListener("change",e=>{topic=e.target.value;cards();});
  root.querySelector("#specialAge").addEventListener("change",e=>{phase=e.target.value;cards();});
  root.addEventListener("click",e=>{
   const b=e.target.closest("[data-special-open]");if(!b)return;

@@ -18,7 +18,7 @@
    const area=allowed.has(route)?route:allowed.has(visible)?visible:null;
    const state=window.PSY_LIBRARY_CARD_STATE||{};
    const school={};
-   for(const k of ["topic","query","category","format"]){
+   for(const k of ["topic","query","category","format","group"]){
     school[k]=typeof state[k]==="string"?state[k]:"";
    }
    const expanded=Array.from(document.querySelectorAll("button[aria-controls][aria-expanded]"))

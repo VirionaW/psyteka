@@ -36,6 +36,7 @@
  root.appendChild(section);
  const search=root.querySelector("#specialSearch");
  const age=root.querySelector("#specialAge");
+ const topic=root.querySelector("#specialTopic");
  const tree=document.getElementById("specialTree");
  let group="";
  const update=()=>{
@@ -45,7 +46,7 @@
   section.querySelectorAll(".psy-special-program-card").forEach((card,i)=>{
    const m=programs[i];
    const text=[m.name,m.author,m.goal,names[m.name]?.purpose].join(" ").toLocaleLowerCase("ru");
-   const show=(!group||group==="Коррекционно-развивающая работа")&&(!q||text.includes(q))&&(!currentAge||currentAge==="Школьники");
+   const show=(!topic?.value)&&(!group||group==="Коррекционно-развивающая работа")&&(!q||text.includes(q))&&(!currentAge||currentAge==="Школьники");
    card.hidden=!show;
    if(show)visible++;
   });
@@ -53,6 +54,7 @@
  };
  search?.addEventListener("input",update);
  age?.addEventListener("change",update);
+ topic?.addEventListener("change",update);
  tree?.addEventListener("click",e=>{
   const selected=e.target.closest("[data-special-group]");
   if(selected)group=selected.dataset.specialGroup||"";

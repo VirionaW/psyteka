@@ -122,6 +122,8 @@
   return typeof iconSvg==="function"?iconSvg(themeName(m)):"";
  }
  function show(){
+  const topicSelect=root.querySelector("#preschoolTopic");
+  if(topicSelect){topicSelect.innerHTML='<option value="">Все направления</option>'+[...new Set(data.filter(m=>!group||m.group===group).map(m=>m.topic))].map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");topicSelect.value=topic;}
   const out=data.filter(m=>(!group||m.group===group)&&(!topic||m.topic===topic)&&ageMatch(m)&&(!query||[m.title,m.goal,m.topic,m.author,m.group].join(" ").toLowerCase().includes(query.toLowerCase())));
   root.querySelector("#preschoolHeading").textContent=topic||group||"Материалы для детского сада";
   root.querySelector("#preschoolCount").textContent="Найдено: "+out.length;
@@ -135,8 +137,8 @@
    const countTag=count&&!/неизвестно|уточняется|нужно уточнить/i.test(count)?'<span class="tag">'+esc(count)+'</span>':'';
    return '<article class="method preschool-method" data-kind="'+(m.verifiedKey==="mittens"?"drawing":m.existing?"graphic":"other")+'"><div class="head"><div class="glyph">'+picture(m)+'</div><div><h3>'+esc(m.title)+'</h3>'+credit+'</div></div><div class="tags"><span class="tag">'+esc(m.format)+'</span><span class="tag">'+esc(m.age)+' лет</span>'+countTag+'</div><p class="method-card-summary">'+esc(m.goal)+'</p><div class="actions"><button class="btn primary" type="button" data-preschool-open="'+esc(m.id)+'">Открыть методику</button></div></article>';
   }).join("")||'<p class="preschool-empty">По выбранным параметрам материалов нет. Попробуйте другое направление или возраст.</p>';
-  tree.querySelectorAll("[data-preschool-topic]").forEach(b=>b.classList.toggle("active",!!topic&&b.dataset.preschoolTopic===topic&&b.dataset.preschoolGroup===group));
-  tree.querySelectorAll("[data-preschool-all]").forEach(b=>b.classList.toggle("active",!topic&&!group));
+  tree.querySelectorAll("[data-preschool-topic]").forEach(b=>b.classList.toggle("active",!!group&&b.dataset.preschoolGroup===group));
+  tree.querySelectorAll("[data-preschool-all]").forEach(b=>b.classList.toggle("active",!group));
  }
  function selectCategory(g,t){
   group=g||"";topic=t||"";query="";
@@ -151,8 +153,9 @@
   const b=e.target.closest("[data-preschool-topic]");if(b)selectCategory(b.dataset.preschoolGroup,b.dataset.preschoolTopic||"");
  });
  document.querySelector('[data-view="preschool"]')?.addEventListener("click",()=>{if(!tree.hidden)show()});
- root.innerHTML='<div class="filters preschool-filters"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="preschoolSearch" type="search" placeholder="Название методики, направление..." aria-label="Поиск дошкольных материалов"></label><label class="preschool-age-field"><select id="preschoolAge" aria-label="Возрастная группа">'+ages.map(([v,label])=>'<option value="'+esc(v)+'">'+esc(label)+'</option>').join("")+'</select></label></div><div class="subbar preschool-subbar"><h2 id="preschoolHeading">Материалы для детского сада</h2><span id="preschoolCount"></span></div><p class="preschool-educator-guidance" id="preschoolGuidance" hidden>Педагогическая диагностика проводится по решению ДОО, а формы и периодичность определяются самой организацией. Карта наблюдения не является обязательным федеральным бланком. <a href="https://docs.edu.gov.ru/document/0e6ad380fc69dd72b6065672830540ac/" target="_blank" rel="noopener noreferrer">ФОП ДО, раздел 16</a>.</p><div class="preschool-cards catalog" id="preschoolCards"></div>';
+ root.innerHTML='<div class="filters preschool-filters"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="preschoolSearch" type="search" placeholder="Название методики, направление..." aria-label="Поиск дошкольных материалов"></label><select id="preschoolTopic" aria-label="Направление"><option value="">Все направления</option></select><label class="preschool-age-field"><select id="preschoolAge" aria-label="Возрастная группа">'+ages.map(([v,label])=>'<option value="'+esc(v)+'">'+esc(label)+'</option>').join("")+'</select></label></div><div class="subbar preschool-subbar"><h2 id="preschoolHeading">Материалы для детского сада</h2><span id="preschoolCount"></span></div><p class="preschool-educator-guidance" id="preschoolGuidance" hidden>Педагогическая диагностика проводится по решению ДОО, а формы и периодичность определяются самой организацией. Карта наблюдения не является обязательным федеральным бланком. <a href="https://docs.edu.gov.ru/document/0e6ad380fc69dd72b6065672830540ac/" target="_blank" rel="noopener noreferrer">ФОП ДО, раздел 16</a>.</p><div class="preschool-cards catalog" id="preschoolCards"></div>';
  root.querySelector("#preschoolSearch").addEventListener("input",e=>{query=e.target.value;show()});
+ root.querySelector("#preschoolTopic").addEventListener("change",e=>{topic=e.target.value;show()});
  root.querySelector("#preschoolAge").addEventListener("change",e=>{age=e.target.value;show()});
  root.addEventListener("click",e=>{
   const b=e.target.closest("[data-preschool-open]");if(!b)return;

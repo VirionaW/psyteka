@@ -13,6 +13,17 @@
  function say(text,error=false){
   status.textContent=text;status.classList.toggle("error",error);
  }
+ const roleDialog=document.getElementById("usersRoleDialog");
+ const roleMessage=document.getElementById("usersRoleMessage");
+ function confirmRole(message){
+  if(roleDialog.open)return Promise.resolve(false);
+  roleMessage.textContent=message;
+  roleDialog.returnValue="";
+  return new Promise(resolve=>{
+   roleDialog.addEventListener("close",()=>resolve(roleDialog.returnValue==="confirm"),{once:true});
+   roleDialog.showModal();
+  });
+ }
  function requireMfa(){
   // AAL2 can lapse after the page was opened. Hide sensitive controls
   // rather than leave an apparently usable search with an error banner.
@@ -113,7 +124,7 @@
      if(busy)return;
      const role=select.value;
      if(role===user.role){say("Роль уже сохранена.");return;}
-     if(!window.confirm("Назначить роль «"+(opts.find(x=>x[0]===role)?.[1]||role)+"» для "+(user.email||"")+"?"))return;
+     if(!await confirmRole("Назначить роль «"+(opts.find(x=>x[0]===role)?.[1]||role)+"» для "+(user.email||"")+"?")||busy||!panel.contains(save)||select.value!==role)return;
      busy=true;save.disabled=true;say("Сохраняем изменение роли...");
      try{
       const result=await call({action:"set",userId:user.id,role});
