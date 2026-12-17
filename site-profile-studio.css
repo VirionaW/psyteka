@@ -1210,3 +1210,21 @@ html.dark .psy-role-chip,html.dark body[data-account="profile"] #profileForm #ac
 .psy-avatar-crop-actions button:disabled{opacity:.5;cursor:wait}
 @media(max-width:1050px){body[data-account="profile"] #profileForm .psy-specialist-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.psy-specialist-fields{grid-template-columns:1fr}}
+
+/* Institution lookup is independent of browser autofill. */
+.psy-org-lookup{position:relative;min-width:0}.psy-org-input-row{position:relative}
+body[data-account="profile"] #profileForm #accOrganization{padding-right:44px!important}
+body[data-account="profile"] #profileForm #accOrgOpen{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:34px;min-width:0;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+#accOrgOpen svg{width:20px;height:20px}#accOrgOpen[aria-expanded=true] svg{transform:rotate(180deg)}
+.psy-org-options{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:40;background:#fff;color:#254639;border:1px solid #c1d7c8;border-radius:12px;box-shadow:0 12px 30px #25463925;max-height:300px;overflow:auto;padding:5px}
+.psy-org-options[hidden],.psy-org-source[hidden]{display:none!important}
+.psy-org-option{padding:10px 12px;border-radius:8px;cursor:pointer;line-height:1.35}
+.psy-org-option strong,.psy-org-option small{display:block;overflow-wrap:anywhere}
+.psy-org-option strong{font-size:14px}.psy-org-option small{font-size:12px;color:#62796b;margin-top:3px}
+.psy-org-option:hover,.psy-org-option[aria-selected=true]{background:#e8f3eb}
+.psy-org-status{font-size:12px!important;color:#60776a;line-height:1.4;margin:6px 0!important}
+.psy-org-source{display:inline-block;font-size:12px;color:#246648;text-decoration:underline;margin-bottom:8px}
+html.dark .psy-org-options{background:#20382c;color:#e4f0e8;border-color:#496c54}
+html.dark .psy-org-option small,html.dark .psy-org-status{color:#b9cbbf}
+html.dark .psy-org-option:hover,html.dark .psy-org-option[aria-selected=true]{background:#345440}
+html.dark .psy-org-source{color:#b9dec5}

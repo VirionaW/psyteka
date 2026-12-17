@@ -17,8 +17,9 @@
  apply();
  function flash(msg){const node=qs("#accountToast");if(node)node.textContent=msg}
  if(page==="profile"){
-  const form=qs("#profileForm"),fields={accName:"name",accSurname:"surname",accFirstName:"firstName",accPatronymic:"patronymic",accBirthDate:"birthDate",accCity:"city",accRole:"role",accRoleOther:"roleOther",accWorkplace:"workplace",accWorkOther:"workOther",accOrganization:"organization",accAdditionalWork:"additionalWork"};
+  const form=qs("#profileForm"),fields={accSurname:"surname",accFirstName:"firstName",accPatronymic:"patronymic",accBirthDate:"birthDate",accCity:"city",accRole:"role",accRoleOther:"roleOther",accWorkplace:"workplace",accWorkOther:"workOther",accOrganization:"organization",accAdditionalWork:"additionalWork"};
   Object.entries(fields).forEach(([id,key])=>{const el=qs("#"+id);if(!el)return;el.value=profile[key]||(id==="accRole"?"Педагог-психолог":id==="accWorkplace"?"Школа":"")});
+  if(!profile.firstName&&typeof profile.name==="string"&&profile.name.trim())qs("#accFirstName").value=profile.name.trim().slice(0,80);
   const sync=()=>{qs("#roleExtra").hidden=qs("#accRole").value!=="other";qs("#workExtra").hidden=qs("#accWorkplace").value!=="other"};
   qs("#accRole").addEventListener("change",sync);
   qs("#accWorkplace").addEventListener("change",sync);sync();
@@ -42,11 +43,12 @@
    const safe=/^data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(stored);
    preview.textContent="";
    if(safe){const pic=document.createElement("img");pic.src=stored;pic.alt="Моя фотография";preview.appendChild(pic)}
-   else preview.textContent=(qs("#accName").value.trim().charAt(0)||qs("#accFirstName").value.trim().charAt(0)||"С").toUpperCase();
+   else preview.textContent=(qs("#accFirstName").value.trim().charAt(0)||"С").toUpperCase();
    remove.hidden=!safe;if(edit)edit.hidden=!safe;
   }
-  [qs("#accName"),qs("#accFirstName")].forEach(el=>el.addEventListener("input",()=>{if(!(AVATAR&&localStorage.getItem(AVATAR)))drawAvatar()}));
+  qs("#accFirstName").addEventListener("input",()=>{if(!(AVATAR&&localStorage.getItem(AVATAR)))drawAvatar()});
   drawAvatar();
+  window.PSY_INSTITUTIONS?.mount?.();
   const dialog=qs("#avatarCropDialog"),canvas=qs("#avatarCropCanvas"),zoom=qs("#avatarZoom"),posX=qs("#avatarX"),posY=qs("#avatarY"),error=qs("#avatarCropError");
   let cropImage=null,cropSource=null,drag=null,loadId=0,cropBusy=false;
   function geometry(size){
@@ -125,6 +127,7 @@
    e.preventDefault();
    const data={};
    Object.entries(fields).forEach(([id,key])=>{const el=qs("#"+id);data[key]=el?el.value.trim():""});
+   data.name=data.firstName;
    data.additionalRoles=extraRoles.filter(r=>r!==primaryRole());
    flash(save(PROFILE,{...profile,...data})?"Профиль сохранен на этом устройстве.":"Браузер запретил локальное сохранение.");
    drawAvatar();window.dispatchEvent(new Event("psy-profile-change"));
