@@ -2,6 +2,8 @@
 (function(){
  const $=id=>document.getElementById(id),api=window.PSY_PUPILS;
  let classes=[],pupils=[],group="all",selected=null,methodTarget=null,seq=0,busy=false;
+ const query=new URLSearchParams(location.search);
+ let workspaceSeq=0,workspacePerson=null,chosenMethods=new Set(),preferredMethod=query.get("methodId");
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
  const btn=(label,fn)=>{const b=el("button",label,"org-btn");b.type="button";b.onclick=fn;return b;};
  const say=(s,error=false)=>{$("pStatus").textContent=s;$("pStatus").dataset.error=String(error);};
@@ -26,13 +28,44 @@
  async function load(){[classes,pupils]=await Promise.all([api.classes(),api.pupils()]);render();}
  async function open(id){
   const p=pupils.find(x=>x.id===id);if(!p)return;selected=id;render();
-  $("pProfile").hidden=false;$("pTitle").textContent=p.name;$("pSubtitle").textContent=clsName(p.class_id)+(p.archived?" · архив":"");$("pMethod").disabled=p.archived;
+  $("pProfile").hidden=false;$("pTitle").textContent=p.name;$("pSubtitle").textContent=clsName(p.class_id)+(p.archived?" · архив":"");$("pMethod").disabled=p.archived;$("pNewWorkspace").disabled=p.archived;
+  if(query.get("work")==="1"&&$("pPersonWorkspace").hidden){$("pPersonWorkspace").hidden=false;$("pWorkToggle").setAttribute("aria-expanded","true");}
+  if(!$("pPersonWorkspace").hidden)void renderWorkspaces(id);
   const host=$("pHistory"),n=++seq;host.textContent="Загружаем историю…";
   try{const items=await api.history(id);if(n!==seq)return;host.replaceChildren();
    if(!items.length)host.textContent="Пока нет связанных сохраненных обследований.";
    items.forEach(r=>{const box=el("div",null,"psy-pupil-history-item");box.append(el("strong",r.method_name),el("small",r.title+" · "+new Date(r.created_at).toLocaleDateString("ru-RU")+(r.calc_mode==="class"?" · класс":" · индивидуально")));const a=el("a","Открыть результат","org-btn");a.href="/library?"+new URLSearchParams({method:r.method_name,assessment:r.id,pupil:id});a.target="_blank";a.rel="noopener noreferrer";box.append(a);host.append(box);});
   }catch(e){if(n===seq)host.textContent="Не удалось загрузить историю: "+e.message;}
  }
+ async function renderWorkspaces(id){
+  const host=$("pWorkspaces"),token=++workspaceSeq;host.textContent="Загружаем наборы…";
+  try{
+   const items=await api.workspaces(id);if(token!==workspaceSeq||selected!==id)return;host.replaceChildren();
+   if(!items.length)host.textContent="У этого человека пока нет наборов обследований.";
+   items.forEach(w=>{
+    const row=el("div",null,"psy-pupil-history-item");
+    const names=(w.method_ids||[]).map(id=>(window.PSY_CATALOG||[]).find(m=>m.id===id)?.name||"Методика");
+    const link=el("a","Открыть обработку набора","org-btn");
+    link.href="/library?"+new URLSearchParams({workspace:w.id,workspacePupil:id});link.target="_blank";link.rel="noopener noreferrer";
+    row.append(el("strong",w.title),el("small",names.join(", ")),link);host.append(row);
+   });
+  }catch(e){if(token===workspaceSeq&&selected===id)host.textContent="Не удалось загрузить наборы: "+e.message;}
+ }
+ function renderWorkspaceOptions(){
+  const q=norm($("pWorkspaceSearch").value),host=$("pWorkspaceOptions");host.replaceChildren();
+  (window.PSY_CATALOG||[]).filter(m=>norm(m.name+" "+(m.author||"")).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,"ru")).forEach(m=>{
+   const label=el("label",null,"psy-workspace-choice"),check=el("input");check.type="checkbox";check.checked=chosenMethods.has(m.id);
+   check.onchange=()=>{if(check.checked&&chosenMethods.size>=16){check.checked=false;return;}if(check.checked)chosenMethods.add(m.id);else chosenMethods.delete(m.id);$("pWorkspaceCount").textContent="Выбрано: "+chosenMethods.size+" из 16";$("pWorkspaceCreate").disabled=!chosenMethods.size;};
+   label.append(check,document.createTextNode(m.name));host.append(label);
+  });
+  if(!host.children.length)host.textContent="Методики не найдены.";
+  $("pWorkspaceCount").textContent="Выбрано: "+chosenMethods.size+" из 16";$("pWorkspaceCreate").disabled=!chosenMethods.size;
+ }
+ $("pWorkToggle").onclick=()=>{const panel=$("pPersonWorkspace");panel.hidden=!panel.hidden;$("pWorkToggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden&&selected)void renderWorkspaces(selected);};
+ $("pNewWorkspace").onclick=()=>{const p=pupils.find(x=>x.id===selected&&!x.archived);if(!p)return;workspacePerson=p.id;chosenMethods=new Set((window.PSY_CATALOG||[]).some(m=>m.id===preferredMethod)?[preferredMethod]:[]);preferredMethod=null;$("pWorkspaceName").value="Комплексное обследование";$("pWorkspaceSearch").value="";renderWorkspaceOptions();$("pWorkspaceDialog").showModal();};
+ $("pWorkspaceSearch").oninput=renderWorkspaceOptions;
+ $("pWorkspaceCancel").onclick=()=>$("pWorkspaceDialog").close();
+ $("pWorkspaceForm").onsubmit=e=>{e.preventDefault();const id=workspacePerson,title=$("pWorkspaceName").value,ids=[...chosenMethods];if(!id||selected!==id||!ids.length)return;run(async()=>{await api.createWorkspace(id,title,ids);$("pWorkspaceDialog").close();if(selected===id)await renderWorkspaces(id);say("Набор создан в профиле человека.");});};
  function renderMethods(){
   const q=norm($("pMethodSearch").value),host=$("pMethods");host.replaceChildren();
   (window.PSY_CATALOG||[]).filter(m=>norm(m.name+" "+(m.author||"")).includes(q)).slice(0,100).forEach(m=>{const a=el("a",m.name,"org-btn");a.href="/library?"+new URLSearchParams({method:m.name,...methodTarget});a.target="_blank";a.rel="noopener noreferrer";host.append(a);});

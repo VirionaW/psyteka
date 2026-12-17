@@ -43,5 +43,22 @@
   const {c}=await ctx(),out=[];
   for(let n=0;;n+=500){const part=await checked(c.rpc("psy_pupil_history",{p_pupil_id:id}).range(n,n+499));out.push(...part);if(part.length<500)return out;}
  }
- window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history});
+ async function workspaces(id){
+  const {c,uid}=await ctx(),out=[];
+  for(let n=0;;n+=100){
+   const part=await checked(c.from("psy_multi_method_workspaces").select("id,title,method_ids,updated_at,layout,mode").eq("user_id",uid).eq("layout->>pupilId",id).order("updated_at",{ascending:false}).order("id").range(n,n+99));
+   out.push(...part);if(part.length<100)return out;
+  }
+ }
+ async function createWorkspace(id,title,ids){
+  const {c,uid}=await ctx();
+  const person=await checked(c.from("psy_pupils").select("id,name,archived").eq("user_id",uid).eq("id",id).single());
+  if(person.archived)throw Error("Профиль в архиве.");
+  const catalog=new Set((window.PSY_CATALOG||[]).map(m=>m.id));
+  const methods=[...new Set(ids)].filter(x=>catalog.has(x));
+  title=String(title||"").trim().slice(0,120);
+  if(!title||!methods.length||methods.length>16)throw Error("Укажите название и выберите от 1 до 16 методик.");
+  return checked(c.from("psy_multi_method_workspaces").insert({user_id:uid,title,participant_ref:person.name,mode:"one",method_ids:methods,layout:{pupilId:person.id,columns:methods.map(id=>({id,title:"",visible:true,custom:false})),notes:{},split:false}}).select("id").single());
+ }
+ window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace});
 })();
