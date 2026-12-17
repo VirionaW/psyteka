@@ -6,18 +6,71 @@
  const clean=x=>String(x??"").trim(),hide=n=>n?.classList.add("psy-portfolio-legacy-hidden");
  const isQuestionnaire=(m,d)=>/опросник|анкета/i.test([m?.format,d?.kind].join(" "))||["phillips58","gad7","phq4","who5","smfq","luskanova","scared41","snap26","williamsCapB50"].includes(d?.workflow);
  const neutral=(name,max,min=0)=>({name,min,max});
+ const range=(from,to,color,title)=>({from,to,color,title});
+ const scale=(name,max,ranges,min=0)=>({name,min,max,ranges:ranges.filter(r=>r.to>=r.from)});
  function definitions(d){
   if(!d)return [];
   switch(d.workflow){
-   case "phillips58":return (d.scales||[]).map(s=>({name:s.name,min:0,max:s.q.length,band:v=>{const p=v/s.q.length*100;return p>75?["red","Высокий"]:p>50?["yellow","Повышенный"]:["green","Не повышенный"]}}));
+   case "phillips58":return (d.scales||[]).map(s=>{
+    const max=s.q.length,a=Math.floor(max/2),b=Math.floor(max*3/4);
+    return scale(s.name,max,[range(0,a,"green","Не повышенный"),range(a+1,b,"yellow","Повышенный"),range(b+1,max,"red","Высокий")]);
+   });
+   case "luskanova":return [scale("Уровень школьной мотивации",30,[
+    range(0,9,"red","Очень низкая"),range(10,14,"orange","Сниженная"),range(15,19,"yellow","Положительное отношение к школе"),range(20,24,"lightgreen","Хорошая"),range(25,30,"green","Высокая")
+   ])];
    case "gad7":return [neutral("Выраженность тревожных симптомов",21)];
    case "phq4":return [neutral("Тревожные проявления",6),neutral("Депрессивные проявления",6),neutral("Общий показатель",12)];
    case "who5":return [neutral("Психологическое благополучие",25)];
    case "smfq":return [neutral("Выраженность симптомов сниженного настроения",26)];
-   case "luskanova":return [{name:"Уровень школьной мотивации",min:0,max:30,band:v=>v>=25?["green","Высокая"]:v>=20?["green","Хорошая"]:v>=15?["yellow","Положительное отношение к школе"]:v>=10?["yellow","Сниженная"]:["red","Очень низкая"]}];
+   case "scared41":return (d.scales||[]).map(s=>neutral(s.name,s.q.length*2));
+   case "snap26":return (d.scales||[]).map(s=>neutral(s.name,s.max));
+   case "mspss":return (d.scales||[]).map(s=>neutral(s.name,s.items.length*7,s.items.length));
    case "williamsCapB50":return [neutral("Склонность к риску",26,-13),neutral("Любознательность",24,-12),neutral("Сложность",26,-13),neutral("Воображение",24,-12)];
-   default:return (Array.isArray(d.scales)?d.scales:[]).filter(s=>s&&typeof s.name==="string"&&Number.isFinite(s.min)&&Number.isFinite(s.max)&&s.max>s.min).map(s=>neutral(s.name,s.max,s.min));
+   case "semester2026":{
+    const method=window.PSY_SEMESTER_2026?.methods?.find(x=>x.id===d.id);
+    if(d.id==="cdi-27")return [neutral("Общий показатель",54)];
+    if(method&&["eysenck-40","lazarus-wcq50"].includes(d.id))return (method.versions?.[0]?.scales||method.scales||[]).map(s=>neutral(s.name,s.q.length*method.max));
+    return [];
+   }
+   default:return (Array.isArray(d.scales)?d.scales:[]).filter(s=>s&&typeof s.name==="string"&&Number.isInteger(s.min)&&Number.isInteger(s.max)&&s.max>s.min).map(s=>neutral(s.name,s.max,s.min));
   }
+ }
+ const number=n=>String(n).replace(".",",");
+ const rangeText=r=>r.from===r.to?number(r.from):number(r.from)+"-"+number(r.to);
+ function makeScale(s,label){
+  const controls=el("div","psy-demo-controls");
+  const visual=el("div","psy-scale-visual"),track=el("div","psy-scale-track");
+  const input=el("input");input.type="range";input.min=String(s.min);input.max=String(s.max);input.step="1";input.value=String(Math.max(s.min,Math.min(0,s.max)));input.setAttribute("aria-label",label);
+  const marker=el("div","psy-scale-marker");marker.setAttribute("aria-hidden","true");
+  const bands=Array.isArray(s.ranges)&&s.ranges.length?s.ranges:[range(s.min,s.max,"neutral","")];
+  const total=s.max-s.min+1;
+  const labels=el("div","psy-scale-ticks"),legend=el("div","psy-scale-legend");
+  bands.forEach(b=>{
+   const segment=el("div","psy-scale-segment");segment.dataset.tone=b.color;segment.style.flex=String(b.to-b.from+1);track.append(segment);
+   if(b.title){
+    const tick=el("div","psy-scale-tick",rangeText(b));tick.style.flex=String(b.to-b.from+1);labels.append(tick);
+    const entry=el("div","psy-scale-legend-entry");entry.dataset.tone=b.color;
+    const swatch=el("i","psy-scale-swatch");swatch.setAttribute("aria-hidden","true");
+    entry.append(swatch,el("b",null,rangeText(b)),document.createTextNode(" "+b.title));legend.append(entry);
+   }
+  });
+  if(!s.ranges?.length){
+   const ticks=[...new Set([s.min,...[.25,.5,.75].map(x=>Math.round(s.min+(s.max-s.min)*x)),s.max])];
+   labels.classList.add("psy-scale-neutral-ticks");
+   ticks.forEach(v=>{const t=el("div","psy-scale-neutral-tick",number(v));t.style.left=((v-s.min+.5)/total*100)+"%";labels.append(t)});
+  }
+  visual.style.setProperty("--psy-score-cell",(100/total)+"%");
+  const hit=el("div","psy-scale-hit");hit.append(track,marker,input);visual.append(hit,labels);
+  if(legend.childElementCount)visual.append(legend);
+  const result=el("div","psy-scale-result"),output=el("output","psy-demo-score"),level=el("small","psy-demo-level");result.append(output,level);
+  const update=()=>{
+   const v=Number(input.value),band=bands.find(b=>v>=b.from&&v<=b.to)||bands[0];
+   controls.dataset.band=band.color;
+   hit.style.setProperty("--psy-pos",((v-s.min+.5)/total*100)+"%");
+   output.textContent=number(v)+" / "+number(s.max);level.textContent=band.title;
+   input.setAttribute("aria-valuetext",output.textContent+(band.title?", "+band.title:""));
+  };
+  input.addEventListener("input",update);controls.append(visual,result);update();return controls;
  }
  function overview(m,d,body){
   const grid=$(".psy-profile-indicators",body);if(!grid)return;
@@ -25,18 +78,15 @@
   const defs=definitions(d),items=all(".psy-profile-indicator",grid);
   if(!defs.length)return;
   const norm=s=>clean(s).toLowerCase().replace(/ё/g,"е").replace(/[^а-яa-z0-9]/g,"");
+  const byOrder=["phillips58","scared41","snap26","phq4","mspss","williamsCapB50"].includes(d?.workflow);
   let added=0;
   items.forEach((item,i)=>{
    const label=$("span",item);if(!label)return;
    const byName=defs.find(s=>norm(s.name)===norm(label.textContent));
-   const s=byName||((d.workflow==="phillips58"||defs.length===1)&&items.length===defs.length?defs[i]:null);
-   if(!s||!Number.isFinite(s.max)||s.max<=s.min)return;
+   const s=byName||((byOrder||defs.length===1)&&items.length===defs.length?defs[i]:null);
+   if(!s||!Number.isInteger(s.min)||!Number.isInteger(s.max)||s.max<=s.min)return;
    item.classList.add("psy-demo-scale");
-   const controls=el("label","psy-demo-controls");
-   const input=el("input");input.type="range";input.min=String(s.min);input.max=String(s.max);input.step="1";input.value=String(Math.max(s.min,Math.min(0,s.max)));input.setAttribute("aria-label",label.textContent);
-   const output=el("output","psy-demo-score"),level=el("small","psy-demo-level");
-   const update=()=>{const v=Number(input.value),p=(v-s.min)/(s.max-s.min)*100,band=s.band?s.band(v):["neutral",""];controls.dataset.band=band[0];input.style.setProperty("--psy-fill",p+"%");output.textContent=v+" / "+s.max;level.textContent=band[1];input.setAttribute("aria-valuetext",output.textContent+(band[1]?", "+band[1]:""))};
-   input.addEventListener("input",update);controls.append(input,output,level);item.append(controls);update();added++;
+   item.append(makeScale(s,label.textContent));added++;
   });
   if(added)grid.append(el("small","psy-demo-note","Демонстрационные шкалы. Баллы не сохраняются в результатах обследований."));
  }

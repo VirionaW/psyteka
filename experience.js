@@ -1436,7 +1436,7 @@ function openMethod(m){
  else {socioBanks={};socioActive="positive6";}
  activeSavedAssessmentId=savedModeRecords[calcMode]?.id||null;
  activeSavedAssessmentTitle=savedModeRecords[calcMode]?.title||"";
- const d=DETAILS[m.name];const displayTitle=window.PSY_SCHOOL_CARDS?.compose?.(m,d,window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)?.title||m.name;$('#modalTitle').textContent=window.PSY_CONTENT_OVERRIDES?.display?.(m,'name',displayTitle)||displayTitle;$('#modalAuthor').textContent='Сведения о методике';
+ const d=DETAILS[m.name];const displayTitle=window.PSY_SCHOOL_CARDS?.compose?.(m,d,window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)?.title||m.name;$('#modalTitle').textContent=window.PSY_CONTENT_OVERRIDES?.display?.(m,'name',displayTitle)||displayTitle;$('#modalAuthor').textContent='';
  $('#modalBody').innerHTML='';
  const header=$('#modal').querySelector('.modalhead');
  let old=$('#methodTabs');if(old)old.remove();
