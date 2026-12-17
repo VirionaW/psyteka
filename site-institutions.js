@@ -11,8 +11,14 @@
   const data=directory[cityKey(city)];if(!data)return {data:null,total:0,items:[]};
   const items=data.entries.filter(([name,kind])=>schoolTypes.has(type)?["Школа","Гимназия","Лицей","Начальная школа","Кадетская школа"].includes(kind):preTypes.has(type)?kind.startsWith("Детский сад"):kind===type);
   const tokens=norm(query).split(" ").filter(Boolean);
-  const search=([name,kind])=>{const words=norm(name+" "+kind+" "+(/(?:^|\s)(?:СОШ|СШ|НОШ)(?:\s|$)/u.test(name)?"школа общеобразовательная средняя":""));return tokens.every(t=>/^\d+$/.test(t)?words.split(" ").includes(t):words.includes(t));};
-  return {data,total:items.length,items:items.filter(search).sort((a,b)=>a[0].localeCompare(b[0],"ru",{numeric:true}))};
+  const search=([name,kind])=>{const words=norm(name+" "+kind+" "+(/(?:^|\s)(?:СОШ|СШ|НОШ)(?:\s|$)/u.test(name)?"школа общеобразовательная средняя":""));return tokens.every(t=>/^\d+$/.test(t)?words.split(" ").some(w=>/^\d+$/.test(w)&&w.startsWith(t)):words.includes(t));};
+  const numberQuery=tokens.find(t=>/^\d+$/.test(t));
+  const matchingNumber=name=>numberQuery?(norm(name).split(" ").find(w=>/^\d+$/.test(w)&&w.startsWith(numberQuery))||""):"";
+  const sorted=items.filter(search).sort((a,b)=>{
+   if(numberQuery){const x=matchingNumber(a[0]),y=matchingNumber(b[0]);const rank=Number(x!==numberQuery)-Number(y!==numberQuery);if(rank)return rank;const n=Number(x)-Number(y);if(n)return n;}
+   return a[0].localeCompare(b[0],"ru",{numeric:true});
+  });
+  return {data,total:items.length,items:sorted};
  }
  function mount(){
   const $=id=>document.getElementById(id);
