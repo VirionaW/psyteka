@@ -171,7 +171,7 @@ async function saveCurrentAssessment(){
    }
    close();
    syncSocSaveFooter();
-   window.dispatchEvent(new CustomEvent("psy-assessment-saved",{detail:{id:data.id,methodName:originalMethod,calcMode:originalMode}}));
+   window.dispatchEvent(new CustomEvent("psy-assessment-saved",{detail:{id:data.id,methodName:originalMethod,calcMode:originalMode,verifiedSnapshot:snapshot}}));
    const btn=document.getElementById("cpSaveBottom")||document.getElementById("mspssSaveBottom");
    if(btn){
     const current=JSON.stringify(rows)===baseline;

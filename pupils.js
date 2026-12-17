@@ -80,9 +80,9 @@
   if(resultScope){const q=new URLSearchParams(resultScope.pupilId?{pupil:resultScope.pupilId}:{classId:resultScope.classId});if(resultFilter)q.set("method",resultFilter);$("pResultsWord").href="/report-builder?"+q;}
   if(!rows.length){host.textContent="Нет связанных результатов по выбранным параметрам.";return;}
   const table=el("table"),head=el("thead"),tr=el("tr");
-  ["Участник","Методика","Сохранение","Дата","Результат",""].forEach(x=>tr.append(el("th",x)));head.append(tr);table.append(head);
+  ["Участник","Методика","Сохранение","Дата","Вариант","Результат",""].forEach(x=>tr.append(el("th",x)));head.append(tr);table.append(head);
   const body=el("tbody");rows.forEach(r=>{
-   const line=el("tr");[r.name,r.method,r.title,new Date(r.date).toLocaleDateString("ru-RU"),r.score].forEach(x=>line.append(el("td",x)));
+   const line=el("tr");[r.name,r.method,r.title,new Date(r.date).toLocaleDateString("ru-RU"),r.variant||"—",r.score].forEach(x=>line.append(el("td",x)));
    const cell=el("td"),a=el("a","Открыть","org-btn");a.href="/library?"+new URLSearchParams({method:r.method,assessment:r.id,pupil:r.pupilId});a.target="_blank";a.rel="noopener noreferrer";cell.append(a);line.append(cell);body.append(line);
   });table.append(body);host.append(table);
  }

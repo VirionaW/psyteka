@@ -4,7 +4,7 @@
 (function(){
  const modal=document.getElementById("modal");
  if(!modal)return;
- const queue=new Map(),saved=new Map(),prompted=new Set(),retained=new Map(),observed=new Map(),touched=new Set();
+ const queue=new Map(),saved=new Map(),prompted=new Set(),retained=new Map(),observed=new Map(),touched=new Set(),pending=new Map();
  // Emergency copies are kept only in the open tab, not persistent localStorage.
  const owner=()=>window.PSY_CLOUD?.getAccountId?.()||window.PSY_IDENTITY?.user?.id||null;
  let timer=null,checking=null;
@@ -127,13 +127,18 @@
   }catch(_){}
   finally{checking=null}
  }
+ function markPending(d){pending.set(rosterKey(d),d);hold(d);}
+ function acknowledge(d){
+  release(d);const k=rosterKey(d),previous=pending.get(k);
+  if(previous&&equalRows(previous.snapshot,d.snapshot))pending.delete(k);
+ }
  function observeEdit(explicit=false){
   if(!isEditable()||state()?.assessmentId)return false;
   const d=bridge()?.get?.();if(!d)return false;
   const k=keyOf(d),previous=observed.get(k);
   observed.set(k,d.snapshot);
   if((explicit||previous&&!equalRows(previous,d.snapshot))&&filled(d.snapshot)){
-   touched.add(k);hold(d);
+   touched.add(k);markPending(d);
   }
   return touched.has(k);
  }
@@ -147,8 +152,8 @@
   if(!draft||!cloud?.upsertDraft)return;
   if(!observeEdit()&&!touched.has(keyOf(draft)))return;
   const key=keyOf(draft),raw=JSON.stringify(draft.snapshot);
-  if(saved.get(key)===raw){release(draft);touched.delete(key);return;}
-  hold(draft);
+  if(saved.get(key)===raw){acknowledge(draft);touched.delete(key);return;}
+  markPending(draft);
   const next=(queue.get(key)||Promise.resolve()).catch(()=>{}).then(async()=>{
    await cloud.upsertDraft(draft);
    // Round-trip verification: do not claim that data are saved if reading them
@@ -158,7 +163,7 @@
     if(!check||!equalRows(check.snapshot,draft.snapshot))throw Error("Контрольная проверка данных в облаке не прошла");
    }
    saved.set(key,raw);
-   release(draft);if(equalRows(observed.get(key),draft.snapshot))touched.delete(key);refreshLocalRecovery();
+   acknowledge(draft);if(equalRows(observed.get(key),draft.snapshot))touched.delete(key);refreshLocalRecovery();
    if(state()?.methodName===draft.methodName&&state()?.mode===draft.snapshot.calcMode){
     status("Черновик сохранён в профиле и проверен · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),false);
    }
@@ -199,7 +204,7 @@
    }
   }catch(_){}
  }
- document.addEventListener("input",e=>{if(e.target?.closest?.("#modal"))schedule()},true);
+ document.addEventListener("input",e=>{if(e.target?.closest?.("#modal"))setTimeout(()=>schedule(),0)},true);
  document.addEventListener("change",e=>{if(e.target?.closest?.("#modal"))setTimeout(schedule,0)},true);
  document.addEventListener("click",e=>{
   if(e.target?.closest?.("#modal button")){const d=bridge()?.get?.();if(d&&isEditable()&&!observed.has(keyOf(d)))observed.set(keyOf(d),d.snapshot);setTimeout(()=>schedule(),0);}
@@ -210,14 +215,19 @@
    status("Есть несохранённые изменения в результате. Нажмите «Сохранить результат в профиль». Черновик отдельно не перезаписывается.",true);
   }else schedule(true);
  });
- window.addEventListener("psy-assessment-saved",()=>{
-  const current=take();if(current){release(current);touched.delete(keyOf(current));observed.set(keyOf(current),current.snapshot);}
+ window.addEventListener("psy-assessment-saved",event=>{
+  const verified=event.detail?.verifiedSnapshot,methodName=event.detail?.methodName;
+  if(verified&&methodName){
+   const d={methodName,snapshot:verified};acknowledge(d);
+   if(equalRows(observed.get(keyOf(d)),verified))touched.delete(keyOf(d));
+  }
   refreshLocalRecovery();
   status("Результат сохранен в профиле, ответы проверены чтением из облака.",false);
  });
  document.addEventListener("click",e=>{if(e.target?.closest?.("#closeModal,#closeFooter,#shade"))flush();},true);
  window.addEventListener("beforeunload",event=>{
-  if(!retained.size)return;
+  observeEdit();
+  if(!pending.size)return;
   event.preventDefault();event.returnValue="";
  });
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush()});

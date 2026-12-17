@@ -20,7 +20,7 @@
  function metrics(source){
   const scores=source.snapshot?.scoreArchive?.results||[];
   const objects=scores.filter(z=>z&&typeof z==="object");
-  if(!objects.length)return [{label:"Сохраненный расчет",read:()=>""}];
+  if(!objects.length)return [{label:"Сохраненный расчет",read:()=>"Расчет не зафиксирован"}];
   const first=objects[0],title=source.method_name||"Методика";
   if(/Филлипс/i.test(title)&&"percent" in first){
    return [{label:"Общая тревожность, %",read:z=>metricValue(z?.percent)},...PH_SCALES.map((scale,i)=>({label:scale+", %",read:z=>metricValue(z?.scales?.[i]?.percent)}))];
@@ -151,13 +151,18 @@
   if(dirty&&!confirm("Собрать новую таблицу? Несохраненные правки итогового документа будут заменены."))return;
   notify("Получаем выбранные сохранения…");
   try{
-   const data=await Promise.all(ids.map(async id=>{
+   const loaded=await Promise.all(ids.map(async id=>{
     if(!id.startsWith("s:")){
      const source=await cloud.getAssessment(id);
      if(!scoped)return source;
      if(!list.some(x=>x.id===id))throw Error("Сохранение не относится к выбранному профилю.");
-     const snapshot=source.snapshot||{},keep=(snapshot.rows||[]).map((r,i)=>({r,i})).filter(x=>allowedPeople.has(x.r.pupilId));
-     return {...source,snapshot:{...snapshot,rows:keep.map(x=>x.r),scoreArchive:{...snapshot.scoreArchive,results:keep.map(x=>snapshot.scoreArchive?.results?.[x.i]??null)}}};
+     const snapshot=source.snapshot||{},variants=snapshot.sociometryVariants,banks=variants?.banks;
+     const slice=(rows,scores,variant="")=>{
+      const keep=(rows||[]).map((r,i)=>({r,i})).filter(x=>allowedPeople.has(x.r.pupilId));
+      return {...source,method_name:source.method_name+(variant?" ("+variant+")":""),snapshot:{calcMode:snapshot.calcMode,rows:keep.map(x=>x.r),scoreArchive:{results:keep.map(x=>scores?.[x.i]??null)}}};
+     };
+     if(banks&&typeof banks==="object"&&Object.keys(banks).length)return Object.entries(banks).map(([v,b])=>slice(b.rows,v===variants.active?snapshot.scoreArchive?.results:[],v)).filter(x=>x.snapshot.rows.length);
+     return slice(snapshot.rows,snapshot.scoreArchive?.results);
     }
     if(!orgId)throw Error("Не указана организация");
     const result=await identity.client.from("psy_organization_shares").select("id,title,method_name,snapshot")
@@ -165,6 +170,7 @@
     if(result.error)throw result.error;
     return {...result.data,id};
    }));
+   const data=loaded.flat().filter(x=>!scoped||x.snapshot.rows.length);
    // The same participant code in different classes does not mean the same child.
    // Reject only explicitly conflicting class identifiers in saved titles.
    const codes=data.map(x=>{
@@ -173,7 +179,7 @@
    }).filter(Boolean);
    if(!scoped&&new Set(codes).size>1)
     throw Error("Выбраны сохранения разных классов ("+[...new Set(codes)].join(", ")+"). Не объединяйте записи учеников только по совпадающим номерам.");
-   if(scoped&&data.every(x=>!x.snapshot.rows.length))throw Error("В выбранных сохранениях нет связанных основных строк. Откройте нужный вариант методики в рабочей зоне.");build(data);$("rbTitle").value=(data[0].title||"Объединенные результаты").replace(/\s+(Филлипс|Ковач|CDI).*$/i,"")+" – общие результаты";preview()
+   if(scoped&&!data.length)throw Error("В выбранных сохранениях нет связанных основных строк. Откройте нужный вариант методики в рабочей зоне.");build(data);$("rbTitle").value=(data[0].title||"Объединенные результаты").replace(/\s+(Филлипс|Ковач|CDI).*$/i,"")+" – общие результаты";preview()
   }catch(e){notify("Не удалось собрать результаты: "+e.message,true)}
  }
  function xml(s){return String(s??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&apos;"}[c]))}
