@@ -11,13 +11,17 @@
  const panes={
   information:document.getElementById("psyInfo"),
   security:document.getElementById("psySecurity"),
-  results:document.getElementById("psySavedResults"),
   settings:document.getElementById("psyStudioSettings"),
   subscription:document.getElementById("psyStudioSubscription")
  };
- if(!nav||!main||!folders||tabs.length!==6||Object.values(panes).some(v=>!v))return;
- const hashes={information:"psyInfo",security:"psySecurity",folders:"psyCollections",results:"psySavedResults",settings:"psyStudioSettings",subscription:"psyStudioSubscription"};
- if(location.hash==="#psyWorkspace"){location.replace("/pupils"+location.search);return;}
+ if(!nav||!main||!folders||tabs.length!==5||Object.values(panes).some(v=>!v))return;
+ const hashes={information:"psyInfo",security:"psySecurity",folders:"psyCollections",settings:"psyStudioSettings",subscription:"psyStudioSubscription"};
+ function redirectWorkspace(){
+  if(location.hash==="#psySavedResults"){location.replace("/pupils"+location.search+"#psySavedResults");return true;}
+  if(location.hash==="#psyWorkspace"){location.replace("/pupils"+location.search);return true;}
+  return false;
+ }
+ if(redirectWorkspace())return;
  const fromHash=()=>{
   const hash=decodeURIComponent(location.hash.slice(1));
   return Object.keys(hashes).find(k=>hash===hashes[k]||(k==="folders"&&hash==="psyCollectionsArea"))||"information";
@@ -55,7 +59,7 @@
    if(index!==null){event.preventDefault();switchPane(tabs[index].dataset.psyTab,{focus:true});}
   });
  });
- window.addEventListener("hashchange",()=>switchPane(fromHash(),{updateHash:false}));
+ window.addEventListener("hashchange",()=>{if(!redirectWorkspace())switchPane(fromHash(),{updateHash:false});});
  const form=document.getElementById("psyStudioSettingsForm");
  const theme=document.getElementById("psyStudioTheme");
  const font=document.getElementById("psyStudioFont");
