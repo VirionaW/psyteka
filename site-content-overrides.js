@@ -110,7 +110,7 @@
     }
     const normalized=composer.formatDisplay?.(m,result,true)||result;
     if(get(m,"author")===null)normalized.author=result.author;
-    if(get(m,"age")===null)normalized.age=result.age;
+    if(get(m,"age")===null){for(const key of ["age","ageNote","ageSource","ageBasis","confirmedAge"])normalized[key]=result[key];}
     if(get(m,"count")===null)normalized.quantity=result.quantity;
     return normalized;
    };

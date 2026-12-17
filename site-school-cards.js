@@ -327,11 +327,11 @@
 
  const simpleCounts={
   "Самооценка Дембо – Рубинштейн":"1 графическое задание",
-  "Vanderbilt Assessment Scales":"55 или 43 пункта",
+  "Vanderbilt Assessment Scales":"55/43 пункта",
   "ADHD Rating Scale-5":"18 симптомов",
-  "Методика диагностики склонности к отклоняющемуся поведению":"98 или 108 пунктов",
-  "Методика незаконченных предложений мотивационной индукции":"30 или 40 предложений",
-  "Методика незаконченных предложений":"",
+  "Методика диагностики склонности к отклоняющемуся поведению":"98/108 пунктов",
+  "Методика незаконченных предложений мотивационной индукции":"30/40 предложений",
+  "Методика незаконченных предложений":"60 предложений",
   "Стиль саморегуляции поведения – В. И. Моросанова":"",
   "Изучение мотивации обучения – М. И. Лукьянова, Н. В. Калинина":"",
   "Косвенное измерение системы самооценок (КИСС)":"Ранжирование карточек",
@@ -366,25 +366,200 @@
    .replace(/;\s*(?:используемая русскоязычная публикация|конкретный словесный список|SNAP назван|формы NICHQ|издатель и правообладатель|на основе Ansell|направления по рамке|это реестр|практики принадлежат|рабочий бланк|ряды Метоларии|задания Метоларии).*$/i,"")
    .replace(/;\s*(?:уточнять редакцию|материалы разных редакций|оригинальная CDI|основа CES-D).*$/i,"").replace(/,\s*оригинальная CDI.*$/i,"").replace(/\.\s*Не путать.*$/i,"").replace(/\s*;\s*$/,"").replace(/\s+,/g,",").trim();
  }
- function cardAge(value,m){
+ const displayAgeRecords={
+  "Дерево (Человечки на дереве)": [
+    "7-11 лет",
+    "grade",
+    "Ориентировочный возраст учащихся 1-5 классов.",
+    ""
+  ],
+  "Косвенное измерение системы самооценок (КИСС)": [
+    "8-15 лет",
+    "sample",
+    "Возраст выборки опубликованного исследования, не возрастная норма.",
+    "https://ruspsydata.mgppu.ru/items/789d19bf-1be4-4841-bab2-85218035568b/full"
+  ],
+  "Опросник суицидального риска (Шмелев – Разуваева)": [
+    "14-17 лет",
+    "grade",
+    "Ориентировочный возраст 8-11 классов по школьной программе, не самостоятельная возрастная норма.",
+    ""
+  ],
+  "Опросник суицидальных рисков": [
+    "14-17 лет",
+    "grade",
+    "Ориентировочный возраст 8-11 классов.",
+    ""
+  ],
+  "Buss-Perry Aggression Questionnaire": [
+    "С 12 лет",
+    "reference",
+    "Возраст по обзору; для подростков выбирают соответствующую адаптацию.",
+    "https://nabuo.org/scales/buss-perry-aggression-questionnaire-agq/"
+  ],
+  "Рисунок семьи в концепции Л. Кормана": [
+    "5-10 лет",
+    "estimate",
+    "Ориентир для старшего дошкольного и младшего школьного возраста; точные границы не установлены.",
+    ""
+  ],
+  "Опросник родительского отношения": [
+    "3-10 лет",
+    "reference",
+    "Возраст ребенка; опросник заполняет родитель.",
+    ""
+  ],
+  "Опросник взаимодействия родитель - ребенок (ВРР)": [
+    "3-17 лет",
+    "estimate",
+    "Ориентировочный возраст ребенка для разных форм. Детскую форму заполняют подростки, остальные — родители.",
+    "https://psytests.org/parent/vrrr2s.html"
+  ],
+  "PARI": [
+    "С 18 лет",
+    "audience",
+    "Возраст взрослого респондента, не психометрическая граница.",
+    ""
+  ],
+  "Методика незаконченных предложений": [
+    "С 13 лет",
+    "reference",
+    "Возраст в региональных методических рекомендациях для школьной практики с формой из 60 предложений; исходные авторы единой возрастной нормы не установили.",
+    "https://www.pmckursk.ru/Doc/psyservice/bullying/mietod_profilaktika_travli-2.pdf"
+  ],
+  "Тест цветовых отношений": [
+    "С 5 лет",
+    "reference",
+    "Описано применение у детей 5-7 лет; в других возрастных группах используют соответствующий набор понятий.",
+    "https://nsportal.ru/detskiy-sad/raznoe/2016/08/17/metodiki-dlya-diagnostiki-emotsionalno-lichnostnoy-sfery-s-tselyu"
+  ],
+  "Опросник «Субъектная позиция»": [
+    "7-18 лет",
+    "sample",
+    "Возраст выборки исследования, не отдельная возрастная норма.",
+    "https://ruspsydata.mgppu.ru/items/f1b6fb2b-9ed1-46a0-8d07-c29532d22653"
+  ],
+  "Повторение цифровых рядов (прямой и обратный порядок)": [
+    "С 7 лет",
+    "estimate",
+    "Ориентир для школьного возраста; рабочая проба без возрастных нормативов данной версии.",
+    ""
+  ],
+  "Корректурная проба Бурдона - Анфимова": [
+    "С 8 лет",
+    "reference",
+    "Возраст по исходной карточке каталога; применимость конкретной редакции уточняется.",
+    ""
+  ],
+  "Проживание-преодоление подростком кризисной психотравмирующей ситуации": [
+    "12-14 лет",
+    "age",
+    "Возраст целевой группы в реестре МГППУ.",
+    "https://mgppu.ru/project/473/info/7292"
+  ],
+  "Экосистема детства": [
+    "До 18 лет",
+    "audience",
+    "Целевая группа — несовершеннолетние; нижняя граница не установлена.",
+    "https://mgppu.ru/reestr"
+  ],
+  "Реестр коррекционно-развивающих и профилактических программ": [
+    "Возраст по программе",
+    "collection",
+    "Сборник программ разных возрастов; единого диапазона нет.",
+    ""
+  ],
+  "Реестр лучших практик профилактики травли": [
+    "Возраст по программе",
+    "collection",
+    "Сборник практик разных возрастов; единого диапазона нет.",
+    ""
+  ],
+  "Развитие саморегуляции «ВБалансе»": [
+    "11-17 лет",
+    "estimate",
+    "Ориентировочный подростковый возраст; реестр не указывает числовых границ.",
+    "https://mgppu.ru/project/473/info/7292"
+  ],
+  "Программа «ProДвижение»": [
+    "13-17 лет",
+    "grade",
+    "Ориентировочный возраст учащихся 7-11 классов.",
+    ""
+  ],
+  "Ступени развития": [
+    "11-15 лет",
+    "grade",
+    "Ориентировочный возраст учащихся 5-9 классов.",
+    ""
+  ],
+  "Воспитываем вместе: проблемы, поиски решения": [
+    "С 18 лет",
+    "audience",
+    "Целевая аудитория — взрослые родители дошкольников.",
+    ""
+  ],
+  "Прокачай свои ресурсы! Лайфхаки для подростков!": [
+    "11-15 лет",
+    "grade",
+    "Ориентировочный возраст учащихся 5-9 классов.",
+    ""
+  ],
+  "Самооценка психических состояний Г. Айзенка": [
+    "13-17 лет",
+    "grade",
+    "Ориентировочный возраст 7-11 классов в школьной программе, не возрастная норма.",
+    ""
+  ],
+  "Способы совладающего поведения Р. Лазаруса (WCQ)": [
+    "13-17 лет",
+    "grade",
+    "Ориентировочный возраст 7-11 классов; нормы взрослой адаптации не переносятся.",
+    ""
+  ],
+  "Цветовой тест М. Люшера": [
+    "С 5 лет",
+    "age",
+    "Возраст оригинального теста по официальному распространителю; возраст редакции проверяется отдельно.",
+    "https://imaton.com/catalog/cvetovoj_test_lyushera_originalnyj/"
+  ]
+};
+
+ function cardAge(value,m,explicit=false){
   const item=specific[m.name]||{};
-  if(item.ageStatus==="sample"||item.ageStatus==="unresolved"||/исследование|нормативная выборка/i.test(value))return "";
-  let x=clean(value).split("·")[0].replace(/\s*\([^)]*\)/g,"").trim();
-  x=x.replace(/^От\s+(\d+)\s+лет$/i,"С $1 лет").replace(/^(\d+) лет и старше$/i,"С $1 лет").replace(/(\d)\s*–\s*(\d)/g,"$1-$2");
-  if(/возраст зависит|не подтвержден|проверить|по выбранной|по задаче|возраст определяется|при проверенной|без подтвержденных/i.test(x))return "";
-  return x;
+  const record=displayAgeRecords[m.name];
+  const raw=clean(value);
+  let x=raw.replace(/\s*\([^)]*\)/g,"").trim();
+  const numeric=x.match(/(?:^|[\s·;])(\d{1,2})\s*[-–]\s*(\d{1,2})\s*(лет|год(?:а)?)/i);
+  const from=x.match(/(?:^|[\s·;])(?:с|от)\s*(\d{1,2})\s*лет/i);
+  const adult=x.match(/(?:^|[\s·;])(\d{1,2})\s*лет и старше/i);
+  const grade=x.match(/(?:^|[\s·;])(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*класс/i);
+  const recordAge=()=>({age:record[0],ageNote:record[2],ageSource:record[3]||item.ageSource||"",ageBasis:record[1]});
+  if(!explicit&&record)return recordAge();
+  if(numeric)return {age:numeric[1]+"-"+numeric[2]+" "+numeric[3].toLowerCase(),ageNote:/исследован|выборк/i.test(raw)||item.ageStatus==="sample"?(item.ageEvidence||"Возраст опубликованной выборки, не возрастная норма."):"",ageBasis:item.ageStatus||"age"};
+  if(from||adult)return {age:"С "+(from||adult)[1]+" лет",ageNote:"",ageBasis:"age"};
+  if(/^До \d{1,2} лет$/i.test(x))return {age:x,ageNote:"",ageBasis:"audience"};
+  if(grade){const a=Number(grade[1])+6,b=Number(grade[2]||grade[1])+6;return {age:(a===b?"С "+a:a+"-"+b)+" лет",ageNote:"Ориентировочный возраст учащихся "+grade[0].trim()+"; не возрастная норма.",ageBasis:"grade"};}
+  if(record)return recordAge();
+  if(m.theme==="Программы")return {age:"Возраст по программе",ageNote:"Возраст определяется паспортом конкретной программы.",ageBasis:"collection"};
+  return {age:"Возраст не определен",ageNote:"Числовой возраст применения пока не подтвержден.",ageBasis:"unresolved"};
  }
- function cardQuantity(value,m,explicit=false){
-  if(!explicit&&Object.prototype.hasOwnProperty.call(simpleCounts,m.name))return simpleCounts[m.name];
+ function cardType(value){
+  const x=clean(value);
+  return /^опросник(?:\s|$)/i.test(x)?"Опросник":x;
+ }
+function cardQuantity(value,m,explicit=false){
+  if(!explicit&&Object.prototype.hasOwnProperty.call(simpleCounts,m.name))return simpleCounts[m.name].replace(/\s+или\s+/g,"/");
   let x=clean(value).split("·")[0].trim();
   x=x.replace(/\s*\([^)]*\)/g,"").replace(/(основных|открытых|оцениваемых)\s+/gi,"").replace(/\s+для подсчета/gi,"").replace(/\s+в каждой форме/gi,"");
   x=x.replace(/,\s*\d+\s*(?:шкал[а-я]*|фактор[а-я]*|редакци[а-я]*|верси[а-я]*).*$/i,"").replace(/\s*[,;]\s*(?:[а-я]+\s+)?(?:шкал[а-я]*|фактор[а-я]*).*$/i,"");
   x=x.replace(/\s+и беседа$/i,"").replace(/,\s*\d+\s*цветов$/i,"").replace(/,\s*\d+\s*минут$/i,"");
   if(/^(?:\d+\s*(?:шкал[а-я]*|фактор[а-я]*|верси[а-я]*|редакци[а-я]*)|несколько вариантов|материалы программы|сборник опубликованных.*)$/i.test(x)||/по авторской форме|не уточнен|не подтвержден|по выбранной форме/i.test(x))return "";
-  return x.replace(/\s*\/\s*/g," или ").trim();
+  return x.replace(/\s*\/\s*|\s+или\s+/g,"/").trim();
  }
  function formatDisplay(m,result,explicit=false){
-  return {...result,author:cardAuthor(result.author,m,explicit),age:cardAge(result.age,m),quantity:cardQuantity(result.quantity,m,explicit)};
+  const age=cardAge(result.age,m,explicit);
+  return {...result,...age,confirmedAge:age.ageBasis==="age",type:cardType(result.type),author:cardAuthor(result.author,m,explicit),quantity:cardQuantity(result.quantity,m,explicit)};
  }
 
  function compose(m,d,profile,standard){
@@ -406,7 +581,7 @@
    else if(/проба|тест|памят|праксис/i.test(preferred))type="Диагностическая проба";
   }
   const standardAge=standard?.records?.[m.name]?.age||"";
-  const age=item.ageStatus==="unresolved"?"":item.age||normAge(standardAge)||normAge(d?.age)||normAge(profile?.age)||normAge(m.age)||"";
+  const age=item.age||[standardAge,d?.age,profile?.age,m.age].find(x=>normAge(x))||standardAge||d?.age||profile?.age||m.age||"";
   const qty=clean(item.count||d?.count||profile?.count||m.count||"");
   const quantity=qty&&!/не уточнено|не подтвержден|неизвестно|нужно уточнить|возможная|сведения уточняют|возраст зависит|по выбранной форме/i.test(qty)?clip(qty,74):isProgram?"Материалы программы":"";
   const preferredSummary=conciseSummaries[m.name]||item.summary||schoolSummaries[m.name]||m.summary||d?.goal||profile?.goal||m.goal||"";

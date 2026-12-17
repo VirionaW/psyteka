@@ -69,10 +69,10 @@ function render(){
  $('#listHeading').textContent=schoolHeading();
  $('#catalog').innerHTML=out.length?out.map(m=>{
   const details=window.PSY_SCHOOL_CARDS?.compose(m,window.PSY_FULL_METHODS?.[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)||{};
-  const tags=[details.type||m.format,details.age||'',details.quantity||''].filter(Boolean);
+  const tags=[{value:details.type||m.format},{value:details.age||'',note:details.ageNote},{value:details.quantity||''}].filter(t=>t.value);
   const author=details.author||m.author||'';
   const description=details.summary||m.goal||'';
-  return '<article class="method"><div class="head"><div class="glyph" aria-hidden="true">'+(icons[m.theme]||'▤')+'</div><div><h3>'+escapeHTML(m.name)+'</h3><small class="method-card-author">'+escapeHTML(author)+'</small></div></div><div class="tags">'+tags.map(t=>'<span class="tag">'+escapeHTML(t)+'</span>').join('')+'</div><p class="method-card-summary">'+escapeHTML(description)+'</p><div class="actions"><button type="button" class="btn primary" data-open="'+escapeHTML(m.id)+'">Открыть методику</button></div></article>';
+  return '<article class="method"><div class="head"><div class="glyph" aria-hidden="true">'+(icons[m.theme]||'▤')+'</div><div><h3>'+escapeHTML(m.name)+'</h3><small class="method-card-author">'+escapeHTML(author)+'</small></div></div><div class="tags">'+tags.map(t=>'<span class="tag"'+(t.note?' title="'+escapeHTML(t.note)+'"':'')+'>'+escapeHTML(t.value)+'</span>').join('')+'</div><p class="method-card-summary">'+escapeHTML(description)+'</p><div class="actions"><button type="button" class="btn primary" data-open="'+escapeHTML(m.id)+'">Открыть методику</button></div></article>';
  }).join(''):'<p>По этим фильтрам ничего не найдено.</p>';
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openMethod(C.find(m=>m.id===b.dataset.open)));
 }

@@ -234,7 +234,7 @@ function render(){
  const credited=author&&!/сведения об авторе уточняются|автор(?: версии)? не установлен|неизвестно|нужно уточнить/i.test(author)?'<p class="method-card-author">'+escapeHTML(author)+'</p>':'';
  const count=card?card.quantity:(d?.count||m.count||'');
  const countTag=count&&!/неизвестно|уточняется|нужно уточнить|не установлено/i.test(count)?'<span class="tag">'+escapeHTML(count)+'</span>':'';
- const ageTag=age&&!/неизвестно|уточняется|нужно уточнить|не установлено/i.test(age)?'<span class="tag">'+escapeHTML(age)+'</span>':'';
+ const ageTag=age?'<span class="tag"'+(card?.ageNote?' title="'+escapeHTML(card.ageNote)+'"':'')+'>'+escapeHTML(age)+'</span>':'';
  const typeTag=card?.type||m.format||'Методика';
  return '<article class="method'+(matchMSPSS?' psy-mspss-card':'')+'" data-kind="'+kind+'"><div class="head"><div class="glyph">'+artForMethod(m)+'</div><div><h3>'+escapeHTML(visibleName)+'</h3>'+credited+'</div></div><div class="tags"><span class="tag">'+escapeHTML(typeTag)+'</span>'+ageTag+countTag+'</div><p class="method-card-summary">'+escapeHTML(description)+'</p><div class="actions"><button class="btn primary" data-open="'+escapeHTML(m.id)+'">Открыть методику</button>'+'</div></article>';
  }).join("") || '<p>Не найдено материалов по выбранным параметрам.</p>';
