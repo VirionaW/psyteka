@@ -1228,3 +1228,15 @@ html.dark .psy-org-options{background:#20382c;color:#e4f0e8;border-color:#496c54
 html.dark .psy-org-option small,html.dark .psy-org-status{color:#b9cbbf}
 html.dark .psy-org-option:hover,html.dark .psy-org-option[aria-selected=true]{background:#345440}
 html.dark .psy-org-source{color:#b9dec5}
+
+/* Independent, compact security sections. Devices are last in the DOM. */
+body[data-account="profile"] #psySecurity .account-card{margin:0 0 16px!important;width:100%;box-sizing:border-box}
+body[data-account="profile"] #psySecurity .account-card h2,body[data-account="profile"] #psySecurity .account-card h3{margin:0 0 8px!important;font-size:19px}
+#psySecurity .psy-security-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#psySecurity .psy-security-email-state{font-size:13px;font-weight:650;color:#286c4e;margin:8px 0}
+#psySecurity .psy-security-email-state[hidden]{display:none}
+#psySecurity .psy-security-muted{font-size:13px;color:#61776a}
+#psySecurity .psy-security-method p{margin:8px 0;line-height:1.45}
+#psySecurity .psy-security-row .site-btn{flex:none}
+html.dark #psySecurity .psy-security-email-state{color:#b4d7bf}
+html.dark #psySecurity .psy-security-muted{color:#c0d0c4}

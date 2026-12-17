@@ -27,9 +27,10 @@
   note("Контактный номер станет доступен после подключения аккаунтов.");
   return;
  }
- const client=window.supabase.createClient(settings.url,settings.publishableKey,{
-  auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
- });
+ const identity=window.PSY_IDENTITY;
+ await identity?.ready;
+ const client=identity?.client||window.PSY_AUTH_CLIENT;
+ if(!client||!identity?.user){note("Войдите в подтвержденный аккаунт.");return;}
  let user=null,existing=false,busy=false;
  try{
   const {data,error}=await client.auth.getUser();
@@ -38,6 +39,7 @@
    return;
   }
   user=data.user;
+  if(user.id!==identity.user.id||await window.PSY_AUTH_PROTECTION?.secondFactorNeeded?.(client)){note("Подтвердите вход в аккаунт.");return;}
   const read=await client.from("psy_user_profiles")
     .select("user_id,phone_e164").eq("user_id",user.id).maybeSingle();
   if(read.error)throw read.error;
@@ -61,6 +63,8 @@
   }
   busy=true;button.disabled=true;note("Сохраняем номер в защищенном профиле...");
   try{
+   const {data:verified,error:authError}=await client.auth.getUser();
+   if(authError||verified?.user?.id!==user.id||await window.PSY_AUTH_PROTECTION?.secondFactorNeeded?.(client))throw Error("Сеанс изменился");
    const payload={phone_e164:value||null};
    let result;
    if(existing){
