@@ -70,9 +70,11 @@
   }
   fields(){
    this.para("ФИО ____________________________________________    Класс __________",13,false,6);
+   this.svg.lastElementChild.setAttribute("data-identity","");
    this.para("Возраст __________    Дата _______________________",13,false,9);
   }
   intro(s,sub){
+   this.prompt=clean(s);
    this.heading(sub);this.fields();
    this.para(s,12.5,false,10);
   }
@@ -102,17 +104,54 @@
  }
  // This function also runs in the independent preview after the library closes.
  function preview(){
-  const button=document.querySelector("#pdf"),include=document.querySelector("#include"),baseName=document.title;
-  let svgs=[];
+  const pick=id=>document.getElementById(id);
+  const button=pick("pdf"),print=pick("print"),include=pick("include"),baseName=document.title;
+  const copies=pick("copies"),fields=pick("sheet-options"),identity=pick("identity"),status=pick("summary");
+  const pages=[...document.querySelectorAll("body>svg.school-page")];
+  const guides=pages.filter(p=>p.classList.contains("guide-page"));
+  const blanks=pages.filter(p=>!p.classList.contains("guide-page"));
+  const names=blanks.flatMap(p=>[...p.querySelectorAll("[data-identity]")]).map(el=>[el,el.textContent]);
+  let busy=false,ready=true,sequence=[];
   function refresh(){
-   const withSheet=!!include?.checked;
-   document.querySelectorAll(".extra-sheet").forEach(s=>s.style.display=withSheet?"block":"none");
-   svgs=[...document.querySelectorAll("svg.school-page")].filter(s=>!s.classList.contains("extra-sheet")||withSheet);
-   document.title=baseName+(withSheet?" с бланком":"");
-   document.querySelector("output").textContent="А4 · "+svgs.length+" стр. · Масштаб 100%";
+   const show=!!blanks.length&&(!include||include.checked);
+   fields.hidden=!show;
+   const code=show&&identity.value==="code",n=show?copies.valueAsNumber:0;
+   ready=!show||copies.checkValidity();
+   copies.setAttribute("aria-invalid",String(!ready));
+   for(const [el,text] of names)el.textContent=code?text.replace(/^ФИО _{4}/,"Код ____"):text;
+   for(const page of blanks)page.style.display=show?"block":"none";
+   sequence=[...guides];
+   if(ready)for(let i=0;i<n;i++)sequence.push(...blanks);
+   const detail=show&&ready?((guides.length?"1 руководство + ":"")+n+" × "+blanks.length+" стр."):"";
+   const total=sequence.length;
+   status.textContent=ready?(n>1?detail+" · Всего "+total+" стр.":"А4 · "+total+" стр. · Масштаб 100%"):"Введите целое число от 1 до "+copies.max;
+   pick("repeat").hidden=!(ready&&n>1);
+   pick("repeat").textContent="Показан один образец. В PDF и на печати будет "+n+" экз. бланка.";
+   document.title=baseName+(show&&guides.length?" с бланком":"")+(n>1&&ready?" · "+n+" экз.":"")+(code?" · код":"");
+   button.disabled=print.disabled=busy||!ready;
+   for(const el of [identity,copies,include])if(el)el.disabled=busy;
   }
   refresh();include?.addEventListener("change",refresh);
-  document.querySelector("#print").onclick=()=>window.print();
+  copies.addEventListener("input",refresh);
+  identity.addEventListener("change",refresh);
+  print.onclick=()=>{if(ready)window.print()};
+  // The repeated sheets exist only in the print layout. SVG use references
+  // keep long class sets small and retain native text and line geometry.
+  const removeCopies=()=>document.querySelectorAll(".print-copy").forEach(s=>s.remove());
+  window.addEventListener("beforeprint",()=>{
+   removeCopies();refresh();
+   if(!ready||sequence.length<=pages.length)return;
+   const out=document.createDocumentFragment(),ns="http://www.w3.org/2000/svg";
+   for(const original of sequence.slice(pages.length)){
+    const sheet=original.cloneNode(false);sheet.classList.add("print-copy");
+    sheet.removeAttribute("id");
+    const use=document.createElementNS(ns,"use");
+    use.setAttribute("href","#"+original.firstElementChild.id);
+    sheet.append(use);out.append(sheet);
+   }
+   document.body.append(out);
+  });
+  window.addEventListener("afterprint",removeCopies);
   async function image(page){
    const uri=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(page)],{type:"image/svg+xml;charset=utf-8"}));
    try{
@@ -126,20 +165,28 @@
     return result;
    }finally{URL.revokeObjectURL(uri)}
   }
-  async function file(){
+  async function file(svgs){
    const bytes=[],positions=[0];let length=0;
    const write=part=>{bytes.push(part);length+=typeof part==="string"?part.length:part.size};
    const start=n=>{positions[n]=length;write(n+" 0 obj\n")};
    write("%PDF-1.4\n");start(1);write("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-   start(2);write("<< /Type /Pages /Count "+svgs.length+" /Kids ["+svgs.map((_,i)=>(i*3+3)+" 0 R").join(" ")+"] >>\nendobj\n");
+   start(2);write("<< /Type /Pages /Count "+svgs.length+" /Kids ["+svgs.map((_,i)=>(i+3)+" 0 R").join(" ")+"] >>\nendobj\n");
+   // Every PDF page has a separate page object. The image stream and
+   // instructions for an identical blank are encoded just once per file.
+   const resources=new Map();
    for(const [i,page] of svgs.entries()){
-    const n=i*3+3,{width:w,height:h}=page.viewBox.baseVal;
+    const n=i+3,{width:w,height:h}=page.viewBox.baseVal;
+    if(!resources.has(page))resources.set(page,svgs.length+3+resources.size*2);
+    const ref=resources.get(page);
+    start(n);write("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+w+" "+h+"] /Resources << /XObject << /Im "+ref+" 0 R >> >> /Contents "+(ref+1)+" 0 R >>\nendobj\n");
+   }
+   for(const [page,n] of resources){
+    const {width:w,height:h}=page.viewBox.baseVal;
     const {jpeg,w:iw,h:ih}=await image(page);
-    start(n);write("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+w+" "+h+"] /Resources << /XObject << /Im "+(n+1)+" 0 R >> >> /Contents "+(n+2)+" 0 R >>\nendobj\n");
-    start(n+1);write("<< /Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /Width "+iw+" /Height "+ih+" /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.size+" >>\nstream\n");
+    start(n);write("<< /Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /Width "+iw+" /Height "+ih+" /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.size+" >>\nstream\n");
     write(jpeg);write("\nendstream\nendobj\n");
     const cmd="q "+w+" 0 0 "+h+" 0 0 cm /Im Do Q\n";
-    start(n+2);write("<< /Length "+cmd.length+" >>\nstream\n"+cmd+"endstream\nendobj\n");
+    start(n+1);write("<< /Length "+cmd.length+" >>\nstream\n"+cmd+"endstream\nendobj\n");
    }
    const xref=length;write("xref\n0 "+positions.length+"\n0000000000 65535 f \n");
    for(const p of positions.slice(1))write(String(p).padStart(10,"0")+" 00000 n \n");
@@ -147,38 +194,70 @@
    return new Blob(bytes,{type:"application/pdf"});
   }
   button.onclick=async()=>{
-   button.disabled=true;button.textContent="Подготовка PDF…";
+   if(busy||!ready)return;
+   busy=true;refresh();button.textContent="Подготовка PDF…";
+   let failed=false;
    try{
-    const a=document.createElement("a");a.href=URL.createObjectURL(await file());
+    const a=document.createElement("a");a.href=URL.createObjectURL(await file(sequence));
     a.download=document.title.replace(/[\\/:*?"<>|]+/g," ").slice(0,148)+".pdf";
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-   }catch{document.querySelector("output").textContent="Не удалось собрать PDF. Нажмите «Распечатать» и выберите сохранение в PDF."}
-   finally{button.disabled=false;button.textContent="Скачать PDF"}
+   }catch{failed=true}
+   finally{
+    busy=false;refresh();button.textContent="Скачать PDF";
+    if(failed)status.textContent="Не удалось собрать PDF. Нажмите «Распечатать» и выберите сохранение в PDF.";
+   }
   };
  }
  function openPrint(paper,label){
   const doc=document.implementation.createHTMLDocument(paper.title+" – "+label);
   const orient=paper.landscape?"landscape":"portrait";
   const style=doc.createElement("style");
-  style.textContent='*{box-sizing:border-box}body{margin:0;background:#edf3ef}header{position:sticky;top:0;padding:12px;background:white;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;font:16px system-ui}button{padding:10px 18px;font:inherit;border:1px solid #166444;background:white;color:#16543d;border-radius:10px;cursor:pointer}#pdf{background:#166444;color:white}button:disabled{opacity:.55}svg.school-page{display:block;width:min(96%, '+(paper.landscape?1100:810)+'px);height:auto;margin:18px auto;background:white;box-shadow:0 3px 22px #143a2322}@page{size:A4 '+orient+';margin:0}@media print{body{background:white}header{display:none}svg.school-page{margin:0;width:'+(paper.landscape?'296.9mm':'209.9mm')+';height:'+(paper.landscape?'209.9mm':'296.9mm')+';box-shadow:none;page-break-inside:avoid;break-inside:avoid}svg.school-page+svg.school-page{page-break-before:always;break-before:page}}';
+  style.textContent=`*{box-sizing:border-box}[hidden]{display:none!important}
+   body{margin:0;background:#edf3ef;color:#143f30;font:16px/1.35 system-ui,sans-serif}
+   header{position:sticky;z-index:2;top:0;padding:13px max(10px,env(safe-area-inset-left));background:white;border-bottom:1px solid #cfe2d7}
+   .actions,#sheet-options,label{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+   label{gap:7px}button,input,select{font:inherit;accent-color:#126445}
+   input:not([type=checkbox]),select,button{padding:9px 13px;border:1px solid #aac9b9;border-radius:9px;background:white;color:#134933;min-height:43px}
+   input[type=number]{width:85px}input[type=checkbox]{height:20px;width:20px;margin:0}
+   label:has(input[type=checkbox]){background:#edf6f1;border-radius:9px;padding:10px 12px}
+   button{font-weight:600;cursor:pointer;border-color:#1a684c}button:disabled{opacity:.55;cursor:default}
+   #pdf{background:#146245;color:white}#pdf:hover{background:#134a38}#print:hover{background:#edf7f0}
+   :focus-visible{outline:3px solid #86bc9b;outline-offset:2px}
+   input[aria-invalid=true]{border-color:#ac392b!important}header:has(input[aria-invalid=true]) output{color:#973823}
+   .info{display:flex;align-items:center;justify-content:center;gap:4px 12px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:#466557;text-align:center}
+   output{font-weight:600}svg.school-page{display:block;width:min(96%, ${paper.landscape?1100:810}px);height:auto;margin:18px auto;background:white;box-shadow:0 3px 22px #143a2322}
+   @media(max-width:600px){header{padding:9px 7px}.actions,#sheet-options{gap:7px}.actions{font-size:15px}#sheet-options{flex-basis:100%}input[type=number]{width:72px}button,select,input[type=number],label:has(input[type=checkbox]){padding:8px!important;min-height:40px!important}select,input{font-size:16px}.info{font-size:13px}.info span{max-width:330px}}
+   @media(max-height:500px){header{position:static}}
+   @page{size:A4 ${orient};margin:0}
+   @media print{body{background:white}header{display:none}svg.school-page{margin:0;width:${paper.landscape?"296.9mm":"209.9mm"};height:${paper.landscape?"209.9mm":"296.9mm"};box-shadow:none;page-break-inside:avoid;break-inside:avoid}svg.school-page+svg.school-page{page-break-before:always;break-before:page}}`;
   doc.head.append(style);
   doc.documentElement.lang="ru";
-  doc.body.innerHTML='<header><button id="pdf">Скачать PDF</button><button id="print">Распечатать</button><output>А4 · '+paper.pages.length+' стр. · Масштаб 100%</output></header>';
-  for(const s of paper.pages)doc.body.append(doc.importNode(s,true));
-  if(paper.blank){
-   const label=doc.createElement("label");label.innerHTML='<input id="include" type="checkbox"> С бланком';
-   doc.querySelector("output").before(label);
-   for(const s of paper.blank.pages){
-    const copy=doc.importNode(s,true);copy.classList.add("extra-sheet");copy.style.display="none";
+  doc.body.innerHTML='<header><div class="actions"><button id="pdf">Скачать PDF</button><button id="print">Распечатать</button>'+
+   (paper.blank?'<label><input id="include" type="checkbox">С бланком</label>':'')+
+   '<div id="sheet-options" hidden><label>Бланков <input id="copies" type="number" inputmode="numeric" min="1" max="300" step="1" value="1" required></label>'+
+   '<select aria-label="Поле участника" id="identity"><option value="name">ФИО</option><option value="code">Код участника</option></select></div></div>'+
+   '<div class="info"><output aria-live="polite" id="summary"></output><span hidden id="repeat"></span></div></header>';
+  const append=(sheet,guide,hidden)=>{
+   for(const original of sheet.pages){
+    const copy=doc.importNode(original,true);
+    // Reference the drawing group, not the outer SVG. Nesting the SVG
+    // would apply the CSS millimeter dimensions a second time on paper.
+    const drawing=doc.createElementNS(NS,"g");
+    drawing.id="paper-"+doc.querySelectorAll("body>svg").length;
+    drawing.append(...copy.childNodes);copy.append(drawing);
+    if(guide)copy.classList.add("guide-page");
+    if(hidden){copy.classList.add("extra-sheet");copy.style.display="none"}
     doc.body.append(copy);
    }
-  }
+  };
+  append(paper,label==="Руководство",false);
+  if(paper.blank)append(paper.blank,false,true);
   const script=doc.createElement("script");script.textContent="("+preview.toString()+")();";doc.body.append(script);
   const url=URL.createObjectURL(new Blob(['<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',doc.head.innerHTML,"</head>",doc.body.outerHTML,"</html>"],{type:"text/html;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.rel="noopener noreferrer";a.target="_blank";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
  }
 
- const registration=new Set(["williamsCapB50","luskanova","scared41","smfq","phq4","snap26","verifiedSix","cdi-27","vanderbilt"]);
+ const registration=new Set(["phillips58","williamsCapB50","luskanova","scared41","smfq","phq4","snap26","verifiedSix","cdi-27","vanderbilt"]);
  const protocols=new Set(["luria10x5","digitSpanPsy","dynamicPraxisLuria","luscherHub"]);
  function key(d,m){
   if(d.workflow==="semester2026")return d.id;
@@ -187,7 +266,7 @@
   return d.workflow||m.id;
  }
  const spoken={
-  williamsCapB50:"Прочитай каждое утверждение и отметь один ответ в соответствующей строке. Можно выбрать «Да» (в основном верно), «Отчасти», «Нет» или «Не знаю».",
+  williamsCapB50:"Прочитай каждое утверждение и отметь один ответ в соответствующей строке. Выбери «Да», «Может быть» (отчасти верно), «Нет» или «Не знаю».",
   luskanova:"Я задам тебе вопросы о школе. Для каждого вопроса выбери один из трех ответов и обведи его.",
   familySocio110:"Нарисуй внутри большого круга себя и членов своей семьи в виде кружков. Подпиши каждый кружок.",
   mspss:"Прочитай каждое утверждение и отметь в его строке одну цифру от 1 до 7 в зависимости от того, насколько ты с ним согласен.",
@@ -225,6 +304,9 @@
   luscherHub:"Оригинальный комплект карточек выбранной редакции, протокол и ручка. Цвета экрана и принтера могут отличаться от эталонных."
  };
  function instruction(k,d,state,form){
+  if(d.forms?.length>1)return formsPrompt(d);
+  if(k==="cdi-27"&&form==="letter")return spoken[k].replace("номер одного утверждения","букву одного утверждения (А, Б или В)");
+  if(k==="lazarus-wcq50"&&form==="one")return "Вспомни трудную ситуацию и отметь, как часто ты действовал каждым способом. 1 – никогда, 2 – редко, 3 – иногда, 4 – часто.";
   if(k==="socio")return d.instructions.replace(/^Рабочая форма с шестью вопросами\. /,"");
   if(k==="scared41")return form==="parent"?"Оцените, насколько каждое утверждение описывает вашего ребенка за последние три месяца. Отметьте один ответ в строке.":"Подумай, как ты чувствовал себя в последние три месяца. Для каждого утверждения отметь один ответ в строке.";
   if(k==="smfq"&&form==="parent")return "Оцените, как ребенок чувствовал себя в последние две недели. Выберите один ответ в каждой строке.";
@@ -242,7 +324,7 @@
   p.heading(c.edition);p.para(card.author,13,true,3);
   p.para([card.age,card.quantity].filter(Boolean).join("   ·   "),13,false,12);
   p.section("Цель",k==="socio"?d.goal:state.goal||d.goal||card.summary);
-  p.section("Материалы",supplies[k]||(registration.has(k)?"Оригинальный опросник выбранной редакции, лист ответов и ручка. Нумерацию ответов сверяйте с этой редакцией.":""));
+  p.section("Материалы",k==="phillips58"?"Опросник, лист ответов и ручка. Текст вопросов – akbash.uralschool.ru/file/download?id=2358, с. 4-6.":supplies[k]||(registration.has(k)?"Оригинальный опросник выбранной редакции, лист ответов и ручка. Нумерацию ответов сверяйте с этой редакцией.":""));
   if(k==="orekhovaHouses8"){
    p.section("Инструкция ребенку",words);
    for(const h of all(root,"h3").filter(h=>/^Задание [123]/.test(h.textContent))){
@@ -261,12 +343,59 @@
    p.section("Запись и интерпретация","Запишите обе последовательности отдельно. Сопоставьте позиции первого и второго выбора, отметьте устойчивые предпочтения и изменения. Для разбора используйте ключ именно той редакции, по которой проведена проба. Полная форма требует отдельных таблиц.");
    return;
   }
+  if(scoringGuide(p,c))return;
   if(clean(d.instructions)!==clean(words)&&!/^(Прочитай|Представь|Нарисуй|Посмотри|Отметь|Слушай|Вспомни|Оцени|Пожалуйста|Мы поговорим)/i.test(d.instructions||""))p.section("Проведение",d.instructions);
   if(k==="luria10x5")p.section("Слова для предъявления",d.words.join(", ")+".");
   if(k==="elkonin4")for(const stage of window.PSY_ELKONIN.stages||[])if(stage.moves)p.para(stage.name+" · "+stage.moves.join("   "),12);
   if(k==="pairedAssoc20")for(const g of window.PSY_PAIRED_ASSOC.GROUPS||[])if(g.items)p.section(g.title,g.items.map(row=>row.join(" – ")).join(", "));
   p.section("Обработка",d.scoring);
   p.section("Интерпретация",d.interpret);
+ }
+ // The compact guide and the scoring screen use the same item lists.
+ // Keep the key and scale mappings on the specialist's page only.
+ function scoringGuide(p,{k,form,d}){
+  const ph=window.PSY_PHILLIPS,semester=window.PSY_SEMESTER_2026;
+  function scaleTable(scales,weight){
+   p.table(["Шкала","Номера пунктов","Макс."],scales.map(s=>[s.name,s.q.join(", "),s.q.length*weight]),[194,286,48],{size:11.5,min:22,align:0});
+  }
+  if(k==="phillips58"){
+   const yes=ph.key.flatMap((v,i)=>v==="yes"?[i+1]:[]);
+   p.section("Проведение","Предъявите все 58 вопросов по порядку. Ученик отмечает один ответ в каждой строке. Перед подсчетом проверьте, все ли ответы отмечены.");
+   p.section("Ключ","«Да» – "+yes.join(", ")+". «Нет» – остальные пункты. За каждое несовпадение с ключом начислите 1 балл. Пропущенный ответ оставьте пустым. Для полного протокола общая сумма составляет от 0 до 58 баллов.");
+   scaleTable(ph.scales,1);
+   p.section("Интерпретация","Для каждой шкалы разделите число несовпадений на ее максимум и умножьте на 100. Более 50% – повышенное значение, более 75% – высокое. Для общего показателя это 30-43 и 44-58 баллов соответственно. Пункты шкал пересекаются, поэтому общий балл считайте по всем 58 ответам один раз.");
+   return true;
+  }
+  if(k==="eysenck-40"){
+   const ver=semester.methods.find(x=>x.id===k).versions.find(x=>x.id===form);
+   p.section("Проведение","Проверьте порядок пунктов по бланку. "+(form==="block"?"В версии 1 каждая следующая десятка пунктов относится к новой шкале.":"В версии 2 шкалы чередуются через каждые четыре пункта.")+" Введите по одному значению от 0 до 2 для каждого из 40 утверждений.");
+   p.section("Подсчет","Сложите ответы отдельно по каждой шкале. Пропуски оставьте пустыми. Единой суммы по четырем шкалам нет.");
+   scaleTable(ver.scales,2);
+   p.section("Интерпретация","По каждой шкале более высокая сумма означает, что участник чаще отмечал соответствующие состояния. Сайт показывает три интервала – 0-7, 8-14, 15-20 баллов. Для сравнения с возрастной группой нужны нормы выбранной редакции.");
+   return true;
+  }
+  if(k==="lazarus-wcq50"){
+   const scales=semester.methods.find(x=>x.id===k).scales;
+   p.section("Как внести ответы",form==="one"?"Выберите формат 1-4 и введите числа с листа. Сайт сам вычитает единицу. При ручном подсчете переведите каждое значение в баллы 0-3 перед суммированием.":"Выберите формат 0-3. Перенесите числа с бланка без сдвига. Пропущенный ответ оставьте пустым.");
+   p.section("Подсчет","Для каждой стратегии сложите баллы указанных пунктов. У шкал разная длина. Для расчета нужны ответы на все 50 пунктов.");
+   scaleTable(scales,3);
+   p.section("Интерпретация","Чем больше сумма по шкале, тем чаще участник прибегает к этой стратегии. Сопоставляйте сырые баллы с максимумом своей шкалы. Для Т-баллов укажите пол и фактический возраст. В используемых таблицах первая группа – 14-20 лет. Т* для 12-13 лет обозначает сравнение со старшей группой.");
+   return true;
+  }
+  if(k==="cdi-27"){
+   p.section("Проведение","Используйте оригинальную форму CDI из 27 пунктов. Перед началом убедитесь, что порядок утверждений в тройках совпадает с выбранной редакцией.");
+   p.section("Как внести ответы", "Для этого листа выберите «"+(form==="letter"?"Буквы А, Б, В":"Номера 1-3")+"». Позиция утверждения и его балл могут различаться. При несовпадении порядка используйте ключ своего издания и введите готовые баллы 0-2.");
+   p.section("Подсчет и интерпретация","Сложите баллы всех 27 пунктов. Диапазон суммы – 0-54. Пропуски оставляйте пустыми. Для перевода в стандартные баллы сверяйте форму, возраст и пол с нормативной таблицей. Приближенные значения требуют проверки по руководству.");
+   return true;
+  }
+  if(k==="williamsCapB50"){
+   p.section("Ввод ответов","Переносите ответы в порядке пунктов 1-50. Одну и ту же отметку можно внести словами или цифрой в выбранном формате.");
+   p.table(["Отметка на бланке","Ввод 0-3","Ввод 1-4"],[["Да",0,1],["Может быть",1,2],["Нет",2,3],["Не знаю",3,4]],[272,128,128],{align:0});
+   p.section("Обработка","Сверьте каждую отметку с ключом Туник (2003, с. 25, 50). Совпадение дает 2 балла, другой содержательный ответ – 1 балл, «Не знаю» – минус 1 балл. Пропуск оставляйте пустым. Суммы считают по четырем шкалам и по опроснику в целом.");
+   p.section("Интерпретация",d.interpret);
+   return true;
+  }
+  return false;
  }
  function legend(p,values,offset=0){
   p.para(values.map((s,i)=>(i+offset)+" – "+clean(s).replace(/^\d+\s*[-–]\s*/,"")).join("  ·  "),11.5,false,9);
@@ -291,22 +420,23 @@
    p.para("Успешность выполнения по шкале оригинала",13,true,5);register(p,8,[1,2,3,4,5],2,n+1);
    return;
   }
-  if(k==="cdi-27"){register(p,27,[1,2,3]);return}
-  if(k==="williamsCapB50"){register(p,50,["Да","Отчасти","Нет","Не знаю"]);return}
+  if(k==="phillips58"){register(p,58,["Да","Нет"]);return}
+  if(k==="cdi-27"){register(p,27,form==="letter"?["А","Б","В"]:[1,2,3]);return}
+  if(k==="williamsCapB50"){register(p,50,["Да","Может быть","Нет","Не знаю"]);return}
   if(registration.has(k)){
    const first=k==="verifiedSix"?1:0;
    legend(p,labels,first);
    register(p,items.length,range(labels.length).map(n=>n+first),items.length>16?2:1);return;
   }
-  if(["phillips58","razuvaeva-osr29","mspss","eysenck-40","lazarus-wcq50"].includes(k)){
-   const count=k==="phillips58"?58:items.length;
+  if(["razuvaeva-osr29","mspss","eysenck-40","lazarus-wcq50"].includes(k)){
+   const count=items.length;
    items=all(root,"table tbody tr").slice(0,count).map(tr=>clean(tr.cells[1]?.textContent));
    if(k==="eysenck-40"&&form==="block")items=window.PSY_SEMESTER_2026.blockQuestions;
    if(items.length!==count||items.some(s=>!s||/^Пункт \d+$/.test(s)))throw Error("Текст пунктов не найден");
    if(k==="mspss"){
     options=[1,2,3,4,5,6,7];
     legend(p,["совсем не согласен","не согласен","скорее не согласен","ни согласен, ни не согласен","скорее согласен","согласен","полностью согласен"],1);
-   }else if(k==="lazarus-wcq50"){options=[0,1,2,3];p.para("Оказавшись в трудной ситуации, я…",13,true)}
+   }else if(k==="lazarus-wcq50"){options=form==="one"?[1,2,3,4]:[0,1,2,3];p.para("Оказавшись в трудной ситуации, я…",13,true)}
    else if(k==="eysenck-40")options=[0,1,2];
    else options=["Да","Нет"];
   }else{
@@ -315,7 +445,7 @@
   const compact=items.length>24;
   const size=k==='eysenck-40'?10.8:compact?11.5:12.5;
   const w=options.length===2?34:options.length>5?25:29;
-  p.table(["№",k==="phillips58"?"Вопрос":"Утверждение",...options],items.map((s,i)=>[i+1,s,...options.map(()=>"")]),[24,p.width-24-options.length*w,...options.map(()=>w)],{size,min:k==='eysenck-40'?15:compact?17:items.length>=20?25:34,pad:k==='eysenck-40'?2:compact?3:6});
+  p.table(["№","Утверждение",...options],items.map((s,i)=>[i+1,s,...options.map(()=>"")]),[24,p.width-24-options.length*w,...options.map(()=>w)],{size,min:k==='eysenck-40'?15:compact?17:items.length>=20?25:34,pad:k==='eysenck-40'?2:compact?3:6});
  }
 
  function blank(p,c){
@@ -452,17 +582,55 @@
   vanderbilt:[["parent","Родитель · 55 пунктов"],["teacher","Учитель · 43 пункта"]],
   snap26:[["parent","Родитель"],["teacher","Учитель"]],
   smfq:[["child","Ребенок"],["parent","Родитель"]],
+  "cdi-27":[["position","Номера 1-3"],["letter","Буквы А, Б, В"]],
+  "lazarus-wcq50":[["zero","Ответы 0-3"],["one","Ответы 1-4"]],
   "eysenck-40":[["interleaved","Версия 2 · Чередование шкал"],["block","Версия 1 · По блокам"]]
  };
- const chosen=new Map();
+ const chosen=new Map(),entryPreferences=new Map();
+ // Explicit paper choices may preselect an empty row. A populated row keeps
+ // the saved key, including older rows without an explicit version field.
+ function selectEntry(d,mode,people){
+  if(!["cdi-27","eysenck-40","lazarus-wcq50"].includes(d?.id))return;
+  entryPreferences.set(d.id,mode);
+  if(d.id==="eysenck-40"&&people)applyEmpty(d,people,mode);
+ }
+ function applyEmpty(d,people,mode){
+  const field=d.id==="eysenck-40"?"eysenckVersion":"cdiInputMode";
+  for(const person of people){
+   if(person.attendance==="absent"||person.answers?.some(x=>x!=null&&x!==""))continue;
+   if(person[field]!==mode)person[field]=mode;
+  }
+ }
+ function prepareEntry(d,people){
+  const mode=entryPreferences.get(d?.id);
+  if(!mode)return;
+  if(d.id==="lazarus-wcq50"){
+   const api=window.PSY_SCHOOL_711_UI;
+   if(api?.getWCQInputMode()!==mode)api?.setWCQInputMode(mode);
+   return;
+  }
+  if(d.id==="eysenck-40"||d.id==="cdi-27")applyEmpty(d,people,mode);
+ }
+ function paperChoice(m,k){
+  if(k==="lazarus-wcq50")return entryPreferences.get(k)||window.PSY_SCHOOL_711_UI?.getWCQInputMode()||"zero";
+  if(k==="eysenck-40"||k==="cdi-27"){
+   const value=entryPreferences.get(k);
+   if(value&&value!=="score")return value;
+  }
+  return chosen.get(m.id)||variants[k]?.[0][0]||referenceChoices[k]?.[0][0];
+ }
  function variant(body,m,k,repaint){
   const options=variants[k]||referenceChoices[k];if(!options)return;
   const label=document.createElement("label"),select=document.createElement("select");
   label.className="school-variant";label.dataset.psyPresentationOnly="true";
   label.append("Вариант ",select);
   for(const [id,title] of options)select.append(new Option(title,id));
-  select.value=chosen.get(m.id)||options[0][0];
-  select.onchange=()=>{chosen.set(m.id,select.value);repaint()};
+  select.value=paperChoice(m,k)||options[0][0];
+  select.onchange=()=>{
+   chosen.set(m.id,select.value);
+   selectEntry({id:k},select.value);
+   repaint();
+  };
   body.prepend(label);
  }
  function display(body,btn,build,guideMode,summary){
@@ -490,7 +658,7 @@
    }catch(e){
     console.warn("Не удалось подготовить лист",e);
     doc.replaceChildren("Предпросмотр недоступен. Ниже открыты исходные материалы.");
-    more.open=true;download.disabled=true;
+    more.open=true;download.disabled=true;more.hidden=false;
    }
   };
   return render;
@@ -501,6 +669,7 @@
   const k=key(d,m),isGuide=state.tab==="instruction";
   const card=window.PSY_SCHOOL_CARDS.compose(m,d,window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD);
   const multi=d.forms?.length>1;
+  if(!isGuide&&k==="cdi-27"&&!entryPreferences.has(k))selectEntry(d,"position");
   if(multi)variants[k+"-"+m.id]=d.forms.map((f,i)=>[String(i),f.label.split(" · ")[0]]);
   const variantKey=multi?k+"-"+m.id:k;
   const title=clean(document.querySelector("#modalTitle").textContent)||card.title;
@@ -512,12 +681,13 @@
    card.author=id==="bullying-sna-five"?d.author:id==="positive3"||id==="vika6"?"Групповая форма для класса":card.author;
   }
   const render=display(body,btn,root=>{
-   const form=chosen.get(m.id)||variants[variantKey]?.[0][0]||window.PSY_GUIDE_STANDARD.choice(m.name)?.id;
+   const form=paperChoice(m,variantKey)||window.PSY_GUIDE_STANDARD.choice(m.name)?.id;
    const edition=variants[variantKey]?.find(row=>row[0]===form)?.[1]||
     (k==="scared41"?(form==="parent"?"Родитель":"Ребенок"):k==="socio"?({"positive6":"Форма 1 · 6 вопросов","positive3":"Форма 2 · 3 вопроса","vika6":"Форма 3 · 6 вопросов","relations6":"Форма 4 · 6 вопросов","bullying-sna-five":"Форма 5 · 5 вопросов"})[socio.getVariant()]:k==="gad7"?"Рабочая форма Метоларии":"");
    const words=instruction(k,d,state,form);
    const meta=multi?{...card,quantity:(d.id==="morosanova-ssp-family"?[46,52,35,28][form]+" пунктов":(Number(form)<2?"4 предложения":"18 предложений"))}:card;
-   const p=new Paper(title,k==="dembo7"),c={card:meta,d,k,words,state,root,form,edition};
+   const versionMeta=k==="eysenck-40"&&form==="block"?{...meta,author:"Г. Айзенк"}:meta;
+   const p=new Paper(title,k==="dembo7"),c={card:versionMeta,d,k,words,state,root,form,edition};
    const makeBlank=(sheet,source)=>{
     if(!protocols.has(k))sheet.child=true;
     if(multi)formsSheet(sheet,d,Number(form));else blank(sheet,{...c,root:source});
@@ -539,16 +709,17 @@
    if(!isGuide)note.append("Лист для записи ответов. Вопросы и инструкция находятся в приложении к статье. ");
    note.append(a);body.querySelector(".school-zoom").before(note);
   }
-  if(!isGuide&&(registration.has(k)||protocols.has(k)||k==="gad7")){
+  if((!isGuide&&(registration.has(k)||protocols.has(k)||k==="gad7"))||k==="phillips58"){
    const note=document.createElement("div");note.className="school-file-note";note.dataset.psyPresentationOnly="true";
-   note.textContent=k==="cdi-27"?"Для проведения нужен лицензированный опросник CDI. В PDF включен только лист для записи номера ответа.":
+   note.textContent=k==="phillips58"?"Лист рассчитан на 58 ответов. Текст вопросов на с. 4-6. ":
+    k==="cdi-27"?"Для проведения нужен оригинальный опросник CDI. В PDF включен лист для записи ответов.":
     k==="gad7"?"Для стандартизированного обследования используйте утвержденный перевод. На листе рабочие формулировки Метоларии.":
     k==="luscherHub"?"Для проведения нужен оригинальный набор цветовых карточек. На листе записывают последовательность выбора.":
     protocols.has(k)?"Лист для специалиста. Во время проведения держите его вне поля зрения ребенка.":
     "Это лист ответов. Текст заданий берите из оригинала выбранной формы.";
    const src=d.forms?.[0]?.url||window.PSY_SCHOOL_METHODS.source(m,d.source||m.source);
    if(/^https?:\/\//.test(src||"")){
-    const a=document.createElement("a");a.href=window.PSY_GUIDE_STANDARD.choice(m.name)?.source||src;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Открыть источник ↗";note.append(" ",a);
+    const a=document.createElement("a");a.href=k==="phillips58"?d.source:k==="williamsCapB50"?"https://psytests.org/trait/capB-bl.html":window.PSY_GUIDE_STANDARD.choice(m.name)?.source||src;a.target="_blank";a.rel="noopener noreferrer";a.textContent=k==="phillips58"?"Открыть 58 вопросов ↗":k==="williamsCapB50"?"Открыть 50 утверждений ↗":"Открыть источник ↗";note.append(" ",a);
    }
    if(multi){
     const select=body.querySelector(".school-variant select"),a=note.querySelector("a");
@@ -556,6 +727,12 @@
     select.addEventListener("change",update);update();
    }
    body.querySelector(".school-zoom").before(note);
+  }
+  // Legacy sheets use their own order, formatting and old print actions.
+  // Keep the new handout as the sole answer sheet for these workflows.
+  if(!isGuide&&["phillips58","eysenck-40","cdi-27","lazarus-wcq50"].includes(k)){
+   const more=body.querySelector("details.school-more");
+   if(more)more.hidden=true;
   }
   render();
  }
@@ -577,7 +754,7 @@
    p.intro("Рассмотри фигурки. Разложи те, которые подходят друг к другу. После этого попробуй разложить их по-другому.","Протокол специалиста · Два комплекта по 24 карточки");
    p.table(["Этап","Решение и объяснение","Подсказки и реакция"],["Ориентировка","Первая группировка","Вторая группировка","Третья группировка","Перенос","Вывод"].map(s=>[s]),[122,210,196],{min:86,align:0});
   }else{
-   p.intro("Объясни, что означает каждая пословица и какую общую мысль она выражает.");
+   p.intro("Я буду называть пословицы. Объясни, что каждая пословица означает, какую общую мысль она выражает.");
    p.table(["№","Пословица","Объяснение"],window.PSY_PMPK_PROVERBS.phrases.map((s,i)=>[i+1,s]),[25,210,293],{min:63});
   }
  }
@@ -610,7 +787,7 @@
      for(const h of all(root,"h4")){
       const label=clean(h.textContent);
       const next=h.nextElementSibling;
-      if(next&&!/источник|литература/i.test(label))p.section(label,next.textContent);
+      if(next&&!/источник|литература/i.test(label))p.section(label,next.innerText||next.textContent.replace(/([.?!])(?=[А-Я])/g,"$1 "));
      }
      p.attach=()=>{const sheet=new Paper(card.title);specialBlank(sheet,m);return sheet.finish()};
     }else specialBlank(p,m);
@@ -680,14 +857,17 @@
    default:return null;
   }
  }
+ function formsPrompt(d){
+  return d.id==="morosanova-ssp-family"?"Отметьте номер ответа на каждое утверждение. Используйте порядок вариантов из выбранной формы.":"Прочитай начало каждого предложения. Выбери продолжения по инструкции в твоей анкете. Рядом с номером запиши буквы выбранных ответов.";
+ }
  function formsSheet(p,d,index){
   const form=d.forms[index],isSSP=d.id==="morosanova-ssp-family";
   if(isSSP){
    const n=[46,52,35,28][index];
-   return recordAnswers(p,n,range(index===3?5:4).map(i=>i+1),2,"Отметьте номер ответа на каждое утверждение. Используйте порядок вариантов из выбранной формы.",form.label.split(" · ")[0]);
+   return recordAnswers(p,n,range(index===3?5:4).map(i=>i+1),2,formsPrompt(d),form.label.split(" · ")[0]);
   }
   const n=index<2?4:18;
-  p.intro("Прочитай начало каждого предложения. Выбери продолжения по инструкции в твоей анкете. Рядом с номером запиши буквы выбранных ответов.",form.label+" · Лист ответов к оригинальному бланку");
+  p.intro(formsPrompt(d),form.label+" · Лист ответов к оригинальному бланку");
   p.table(["№","Буквы выбранных ответов"],range(n).map(i=>[i+1]),[55,473],{min:n===4?65:32});return p;
  }
  function reference(m,tab,body){
@@ -743,6 +923,7 @@
    const version=referenceChoices[m.id]?.find(x=>x[0]===(chosen.get(m.id)||referenceChoices[m.id][0][0]));
    paper.para(card.author,13,true,3);paper.para([card.age,version?.[1]||card.quantity].filter(Boolean).join(" · "));
    paper.section("Цель",window.PSY_CONTENT_OVERRIDES?.display?.(m,"goal",o.goal||card.summary)||card.summary);
+   if(sheet?.prompt&&sheet.prompt!==clean(entry[0]))paper.section("Как заполнить лист",sheet.prompt);
    paper.section("Проведение",entry[0]);paper.section("Разбор результатов",entry[1]);
    if(o.indicators?.length)paper.section("Показатели",o.indicators.join(". ")+".");
    paper.finish();paper.blank=sheet;
@@ -763,5 +944,5 @@
   doc.before(btn);
  }
 
- window.PSY_SCHOOL_PAGES={mount,special,reference};
+ window.PSY_SCHOOL_PAGES={mount,special,reference,selectEntry,prepareEntry};
 })();

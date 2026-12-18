@@ -516,6 +516,7 @@ function setTab(name){
  }
  const variantUI=window.PSY_SOCIO_VARIANTS?.name===methodNow.name?window.PSY_SOCIO_VARIANTS:null;
  variantUI?.activate(rows);
+ if(school&&name==="score")window.PSY_SCHOOL_PAGES?.prepareEntry?.(DETAILS[methodNow.name],rows);
  body.innerHTML=name==="overview"?viewOverview(methodNow):
  name==="instruction"?viewInstruction(methodNow):
  name==="materials"?viewMaterials(methodNow):
@@ -630,7 +631,7 @@ function setTab(name){
     own.value=String(i);own.dispatchEvent(new Event("change",{bubbles:true}));return;
    }
    rowIndex=i;modeIndices.class=i;setTab("score");
-  });
+  },DETAILS[methodNow.name]);
   if(preserveScroll)body.scrollTop=previousScroll;
  }
  window.PSY_MULTI_METHOD?.mount?.();

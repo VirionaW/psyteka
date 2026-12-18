@@ -835,6 +835,7 @@
    const mode=e.target.value;
    if(!cdiEntryModes.includes(mode)||(mode!=="score"&&!cdiKeyValid))return;
    r.cdiInputMode=mode; r.cdiInputModeInherited=false; // Only visible form changes.
+   if(document.getElementById("modal")?.classList.contains("school-method"))window.PSY_SCHOOL_PAGES?.selectEntry?.(d,mode);
    if(ctx.calcMode==="class")rows.forEach(person=>{
     if(person!==r&&(!person.cdiInputMode||person.cdiInputModeInherited)){
      person.cdiInputMode=mode;person.cdiInputModeInherited=true;
@@ -970,7 +971,7 @@ const ageOk=(d,r,rows,mode)=>{
  return age!==null&&Number.isInteger(age)&&age>=1&&age<=120;
 };
 const ready=(d,r,rows,mode)=>!!r?.name?.trim()&&r.attendance!=="absent"&&(mode!=="class"||roster(rows))&&ageOk(d,r,rows,mode);
-const topic=(d,i,r)=>d.id==="eysenck-40"&&r?.eysenckVersion==="block"?"Вопрос "+(i+1):items[d.id][i];
+const topic=(d,i,r)=>d.id==="eysenck-40"&&r?.eysenckVersion==="block"?m.blockQuestions[i]:items[d.id][i];
 const opts=d=>d.id==="eysenck-40"?"0 – не подходит · 1 – бывает иногда · 2 – бывает часто":d.id==="lazarus-wcq50"?"0 – никогда · 1 – редко · 2 – иногда · 3 – часто":"0 – Нет · 1 – Да";
 const childOpts=d=>d.id==="razuvaeva-osr29"?"Для каждого утверждения отметь «Да» или «Нет».":opts(d);
 const tone=(d,s)=>d.id==="eysenck-40"?(s.raw<=7?"low":s.raw<=14?"middle":"high"):
@@ -1167,7 +1168,7 @@ function calculator(d,ctx){
  '<option value="kmc-seven" '+(r.razuvaevaKey!=="method-six"?"selected":"")+'>Альтернативный – 7 пунктов</option></select></label>'+
  '<p class="psy-mspss-small">Для одной группы используйте одинаковый ключ. Выбор не меняет сохраненные ответы.</p>';
  if(d.id==="eysenck-40")out+='<label class="psy-711-version">Редакция опросника<select id="school711Version">'+
- '<option value="interleaved" '+(r.eysenckVersion!=="block"?"selected":"")+'>Версия 2 – чередование шкал (твой бланк)</option>'+
+ '<option value="interleaved" '+(r.eysenckVersion!=="block"?"selected":"")+'>Версия 2 – чередование шкал</option>'+
  '<option value="block" '+(r.eysenckVersion==="block"?"selected":"")+'>Версия 1 – шкалы по блокам</option></select></label>';
  out+=(d.id==="lazarus-wcq50"?wcqInputControls():'<p class="psy-711-answer-key">'+esc(opts(d))+'</p>')+'<p class="psy-mspss-progress" id="school711Progress">Заполнено '+present(d,r)+' из '+size(d)+'</p>'+
  '<div class="psy-mspss-grid psy-711-grid">'+items[d.id].map((question,i)=>{const v=answers[i],filled=v!==null&&v!==undefined&&v!==""&&/^[0-9]$/.test(String(v))&&Number(v)<=limit(d);return '<label class="psy-mspss-item '+(filled?"is-complete":"is-missing")+'"><span><b>'+(i+1)+'.</b> '+esc(topic(d,i,r))+'</span>'+
@@ -1253,7 +1254,9 @@ function bind(d,ctx){
  }));
  (d.id==="lazarus-wcq50"?mountWCQInputMode(document):null)?.addEventListener("change",e=>{
   if(d.id!=="lazarus-wcq50"||e.target.value===wcqInputMode)return;
-  setWCQInputMode(e.target.value);ctx.onRender?.();
+  setWCQInputMode(e.target.value);
+  if(document.getElementById("modal")?.classList.contains("school-method"))window.PSY_SCHOOL_PAGES?.selectEntry?.(d,wcqInputMode);
+  ctx.onRender?.();
  });
  document.getElementById("school711RazKey")?.addEventListener("change",e=>{
   if(d.id!=="razuvaeva-osr29")return;
@@ -1264,7 +1267,11 @@ function bind(d,ctx){
  document.getElementById("school711Version")?.addEventListener("change",e=>{
   if((r.eysenckVersion||"interleaved")===e.target.value)return;
   if(present(d,r)&&!confirm("Редакции имеют другой порядок вопросов. Очистить ответы и сменить?")){e.target.value=r.eysenckVersion||"interleaved";return}
-  r.eysenckVersion=e.target.value;r.answers=[];ctx.onRender?.();
+  r.eysenckVersion=e.target.value;r.answers=[];
+  if(document.getElementById("modal")?.classList.contains("school-method")){
+   window.PSY_SCHOOL_PAGES?.selectEntry?.(d,r.eysenckVersion,ctx.rows);
+  }
+  ctx.onRender?.();
  });
  document.getElementById("school711Add")?.addEventListener("click",()=>{const names=(document.getElementById("school711Bulk")?.value||"").split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean);if(names.length)ctx.onBulkAdd?.(names)});
  document.getElementById("school711Sort")?.addEventListener("click",()=>ctx.onSort?.((document.getElementById("school711Bulk")?.value||"").split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean)));

@@ -95,3 +95,32 @@ html.dark #modal.school-scale .sch-scale-entry :is(input,textarea,select){backgr
 #modal.school-scale .sch-scale-entry .results-table :is(td,th){max-width:15rem;white-space:normal;overflow-wrap:break-word}
 #modal.school-scale .sch-scale-entry .class-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #modal.school-scale .sch-scale-entry select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+#modal.school-method #methodTabs .school-quick-person>label{display:inline;margin:0;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+#modal.school-method #methodTabs .school-next-gap{flex:none;padding:7px 10px;background:#fff2d6;color:#633f0e;font:inherit;font-weight:650;font-size:14px;cursor:pointer;border:1px solid #d2983e;border-radius:8px;min-height:40px}
+#modal.school-method #methodTabs .school-next-gap[hidden]{display:none!important}
+#modal.school-method #methodTabs .school-next-gap:focus-visible{outline:3px solid #8e5c15;outline-offset:2px}
+html.dark #modal.school-method #methodTabs .school-next-gap{background:#47351e;color:#ffe4ae;border-color:#cc9341}
+@media(max-width:560px){
+ #modal.school-method #methodTabs .school-quick-person:has(.school-next-gap:not([hidden])) label{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+ #modal.school-method #methodTabs .school-next-gap{padding:6px 8px;font-size:13px}
+}
+
+/* The input grid had fixed pale fills that inherited light text at night. */
+html.dark .library-page #modal.school-method .psy-mspss-item.is-missing{
+ background:#3d301d!important;border-color:#96713c!important;color:#fff4de!important}
+html.dark .library-page #modal.school-method .psy-mspss-item.is-complete{
+ background:#183e31!important;border-color:#497d64!important;color:#f0fff6!important}
+html.dark .library-page #modal.school-method .psy-mspss-item:is(.is-complete,.is-missing)>span{color:inherit!important}
+html.dark .library-page #modal.school-method .psy-mspss-item.is-missing b{color:#ffd497!important}
+html.dark .library-page #modal.school-method .psy-mspss-item.is-complete b{color:#9eebbc!important}
+html.dark .library-page #modal.school-method .psy-mspss-item:is(.is-missing,.is-complete) .psy-mspss-score-input{
+ background:#112820!important;color:white!important;caret-color:#fff;opacity:1}
+html.dark .library-page #modal.school-method .psy-mspss-score-input::placeholder{color:#b4c6bc!important;opacity:1}
+html.dark .library-page #modal.school-method .school-variant select{
+ background:#132f27!important;border-color:#74b599;color:#e8fff5!important;color-scheme:dark}
+html.dark .library-page #modal.school-method .school-title-link{color:#b9f1d2}
+@media(max-width:560px){
+ #modal.school-method #methodTabs .school-next-gap{line-height:1.12;padding-block:4px}
+ #modal.school-method #methodTabs .school-next-gap::after{display:block;content:attr(data-progress);font-size:12px;margin-top:3px}
+}

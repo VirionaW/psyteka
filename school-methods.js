@@ -6,7 +6,7 @@
   "Адаптация-6": "https://psytests.org/classic/rogersB.html",
   "Тревожность-0": "https://psytests.org/anxiety/ltuA.html",
   "Тревожность-1": "https://psytests.org/anxiety/gad7.html",
-  "Тревожность-2": "https://psytests.org/anxiety/phillips.html",
+  "Тревожность-2": "https://akbash.uralschool.ru/file/download?id=2358#page=4",
   "Тревожность-3": "https://psytests.org/anxiety/cmas.html",
   "Тревожность-4": "https://studfile.net/preview/6188112/",
   "Самооценка-0": "https://psytests.org/life/rses.html",

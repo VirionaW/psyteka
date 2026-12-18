@@ -61,27 +61,78 @@
   const sex=reviewed(name,document.querySelector("#modalBody :is("+bulk+")"));
   return sex?{sex}:{};
  }
- function activate(body,people,index,selectRow){
+ function activate(body,people,index,selectRow,d){
   body.querySelectorAll(bulk).forEach(mount);
   const selectors=body.querySelectorAll("select:is(#cpBottomPerson,#school711BottomPerson,#phBottomPerson,#participantSelect,#psyUniversalParticipantSelect,#psyThreeBottom,#psySocBottomPerson,#psySocPerson,#psyBullyPerson,#psyVikaPerson,#psyB5Person,#psyThreePerson,#psyMultiSelectChild,.psy-ph-bottom-chooser select)");
   selectors.forEach(s=>s.classList.add("school-picker"));
   if(!people.length||!people.some(r=>r.name?.trim()))return;
-  const nav=document.createElement("label"),select=document.createElement("select");
+  const nav=document.createElement("div"),select=document.createElement("select"),label=document.createElement("label");
+  const cp=window.PSY_MATCH_MSPSS?.supports(d);
+  const number=cp?(d.workflow==="phillips58"?58:d.questions.length):d?.workflow==="williamsCapB50"?50:d?.workflow==="schoolScales"?d.n:d?.workflow==="mspss"?12:0;
+  const count=r=>cp?window.PSY_MATCH_MSPSS.done(d,r.answers):d?.workflow==="williamsCapB50"?window.PSY_CAPB.count(r.answers):
+   (r.answers||[]).slice(0,number).filter(v=>v!=null&&v!=="").length;
+  function title(r,i,name=r.name){
+   const sex=r.sex==="m"?"М":r.sex==="f"?"Д":"";
+   const status=r.attendance==="absent"?" · отсутствует":number?" · "+count(r)+"/"+number:"";
+   return (i+1)+". "+(name||"Участник")+(sex?" ("+sex+")":"")+status;
+  }
   nav.className="school-quick-person";select.id="schoolCurrentPupil";select.className="school-picker";
   select.setAttribute("aria-label","Список детей");
   people.forEach((r,i)=>{
-   const sex=r.sex==="m"?"М":r.sex==="f"?"Д":"·";
-   const option=new Option((i+1)+". "+(r.name||"Участник")+"  ("+sex+")"+(r.attendance==="absent"?" · отсутствует":""),String(i));
+   const option=new Option(title(r,i),String(i));
    mark(option,r.sex);select.add(option);
    const button=body.querySelector('[data-cp-person="'+i+'"],[data-711-person="'+i+'"],[data-mspss-person="'+i+'"],[data-schulte-person="'+i+'"]');
    if(button)mark(button,r.sex);
   });
   select.value=String(index);select.onchange=()=>{const i=Number(select.value);if(people[i]&&i!==index)selectRow(i)};
-  nav.append("Список детей",select);
+  label.htmlFor=select.id;label.textContent="Список детей";
+  nav.append(label,select);
   const tabs=document.getElementById("methodTabs");
   if(tabs)tabs.append(nav);else body.prepend(nav);
   const field=body.querySelector("#cpCurrentName,#school711Name,#participantName,#mspssCurrentName,#schulteCurrentName");
-  field?.addEventListener("input",()=>{const opt=select.options[index];if(opt)opt.textContent=(index+1)+". "+(field.value||"Участник")});
+  const student=people[index];
+  if(!student)return;
+  const updateTitle=()=>{
+   const opt=select.options[index];
+   if(opt)opt.textContent=title(student,index,field?field.value:student.name);
+  };
+  field?.addEventListener("input",updateTitle);
+  if(!number||student.attendance==="absent")return;
+  const button=document.createElement("button");
+  const missing=()=>[...body.querySelectorAll("input[data-cp-answer]:not(:disabled)")].find(el=>!el.value.trim());
+  if(cp){
+   button.type="button";button.className="school-next-gap";
+   button.onclick=()=>{
+    const field=missing();
+    if(!field)return;
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+   };
+   nav.append(button);
+  }
+  const sync=()=>{
+   if(!nav.isConnected)return;
+   updateTitle();
+   if(!cp)return;
+   const field=missing();
+   button.hidden=!field;
+   button.textContent="К пропуску";
+   button.dataset.progress=count(student)+"/"+number;
+   if(field)button.title="Пункт "+(Number(field.dataset.cpAnswer)+1);
+  };
+  // Watch this entry only. The content node is replaced on every pupil
+  // switch, so no handlers are retained on the shared modal or document.
+  const entry=body.querySelector("#cpProgress,#school711Progress,.sch-scale-entry .psy-six-state,#psyCapB .capb-state,.psy-mspss-progress");
+  if(entry&&cp)new MutationObserver(sync).observe(entry,{childList:true,characterData:true,subtree:true});
+  if(!cp){
+   const panel=body.querySelector(".sch-scale-entry,#psyCapB,.psy-mspss-workspace,.psy-mspss-grid");
+   if(panel){
+    let frame=0;
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;sync()})};
+    for(const evt of ["change","input","paste","keydown","click"])panel.addEventListener(evt,schedule);
+   }
+  }
+  sync();
  }
  window.PSY_SCHOOL_ROSTER={suggest,activate,fields,mount,mark,reviewed,addOptions};
 })();
