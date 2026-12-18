@@ -224,7 +224,8 @@ const verified=METHOD_ART_APPROVED_1120.get(m.name);if(verified!==undefined){con
 function iconSvg(theme){return '<svg viewBox="0 0 40 40" role="img" aria-label="'+escapeHTML(theme)+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+(categoryIcons[theme]||categoryIcons["ПМПК"])+'</svg>'}
 function render(){
  const filtered=C.filter(m=>{const card=window.PSY_SCHOOL_CARDS?.compose(m,DETAILS[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD);const type=card?.type||m.format;const hay=[m.name,card?.author||m.author,m.theme,card?.summary||m.goal,type].join(" ").toLowerCase();return schoolGroupMatches(m)&&(!state.topic||m.theme===state.topic)&&(!state.category||m.theme===state.category)&&(!state.query||hay.includes(state.query.toLowerCase()))&&(!state.format||window.PSY_SCHOOL_CARDS?.classify(m,DETAILS[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)===state.format)});
- $("#resultCount").textContent="Найдено: "+filtered.length;
+ const limited=window.PSY_SCHOOL_METHODS?.restricted(state,schoolGroupMatches,DETAILS,escapeHTML)||[];
+ $("#resultCount").textContent="Найдено: "+(filtered.length+limited.length);
  $("#listHeading").textContent=schoolHeading();
  $("#catalog").innerHTML=filtered.map(m=>{
  const d=DETAILS[m.name],card=window.PSY_SCHOOL_CARDS?.compose(m,d,window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD);
@@ -241,7 +242,7 @@ function render(){
  const ageTag=age?'<span class="tag"'+(card?.ageNote?' title="'+escapeHTML(card.ageNote)+'"':'')+'>'+escapeHTML(age)+'</span>':'';
  const typeTag=card?.type||m.format||'Методика';
  return '<article class="method'+(matchMSPSS?' psy-mspss-card':'')+'" data-kind="'+kind+'"><div class="head"><div class="glyph">'+artForMethod(m)+'</div><div><h3>'+escapeHTML(visibleName)+'</h3>'+credited+'</div></div><div class="tags"><span class="tag">'+escapeHTML(typeTag)+'</span>'+ageTag+countTag+'</div><p class="method-card-summary">'+escapeHTML(description)+'</p><div class="actions"><button class="btn primary" data-open="'+escapeHTML(m.id)+'">Открыть методику</button>'+'</div></article>';
- }).join("") || '<p>Не найдено материалов по выбранным параметрам.</p>';
+ }).join("")+limited.join("") || '<p>Не найдено материалов по выбранным параметрам.</p>';
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openMethod(C.find(m=>m.id===b.dataset.open)));
 
 }
@@ -487,7 +488,10 @@ function bindBottomParticipantChooser(){
 }
 function setTab(name){
  if(name!=="overview"&&window.PSY_PORTFOLIO_VISUAL?.canLeave?.()===false)return;
+ document.querySelector("#methodTabs .school-quick-person")?.remove();
  const previousTab=tabNow;
+ const school=window.PSY_CATALOG.includes(methodNow)&&state.view==="school";
+ $("#modal").classList.toggle("school-method",school);
  const studentKey=name==="score"&&methodNow?methodNow.name+"|"+calcMode+"|"+rowIndex:null;
  const studentChanged=calcMode==="class"&&name==="score"&&studentKey!==lastRenderedScoreStudent;
  const pendingStudentFocus=studentChanged?nextStudentFocusMode:null;
@@ -505,6 +509,11 @@ function setTab(name){
  document.getElementById('modal')?.classList.toggle('psy-main-tabs',mainTab);
  window.PSY_PORTFOLIO_VISUAL?.syncHeader?.();
  if(!methodNow){return}
+ if(school&&["instruction","materials"].includes(name)&&!DETAILS[methodNow.name]&&window.PSY_SCHOOL_METHODS?.briefs[methodNow.id]){
+  window.PSY_PORTFOLIO_REFRESH?.clearDownload();
+  body.classList.remove("psy-portfolio-shared");
+  window.PSY_SCHOOL_PAGES.reference(methodNow,name,body);body.scrollTop=0;return;
+ }
  const variantUI=window.PSY_SOCIO_VARIANTS?.name===methodNow.name?window.PSY_SOCIO_VARIANTS:null;
  variantUI?.activate(rows);
  body.innerHTML=name==="overview"?viewOverview(methodNow):
@@ -528,6 +537,7 @@ function setTab(name){
   if(name==="instruction"||name==="materials")options.overviewMarkup=viewOverview(methodNow);
   if((name==="instruction"||name==="materials")&&!window.PSY_GUIDE_STANDARD?.selectionUnsupported(methodNow.name))options.guideMarkup=viewInstruction(methodNow);
   window.PSY_PORTFOLIO_REFRESH?.render(methodNow,d,name,body,printMaterial,options);
+  if(school&&name==="overview")window.PSY_SCHOOL_METHODS?.link(methodNow,body);
  }
  else {body.classList.remove("psy-portfolio-shared");window.PSY_PORTFOLIO_REFRESH?.clearDownload();}
  if(name==="overview")void window.PSY_PORTFOLIO_VISUAL?.onRender?.(methodNow,body);
@@ -612,6 +622,17 @@ function setTab(name){
  bindAnswerCopyControls();
  if(!window.PSY_MATCH_MSPSS?.supports(DETAILS[methodNow.name]))window.PSY_CLASS_ENTRY_2026?.bind(DETAILS[methodNow.name],quickEntryContext);
  bindBottomParticipantChooser();
+ if(school&&name==="score"&&calcMode==="class"){
+  window.PSY_SCHOOL_ROSTER.activate(body,rows,rowIndex,i=>{
+   if(i<0||i>=rows.length||tabNow!=="score")return;
+   const own=body.querySelector("#psySocPerson,#psyBullyPerson,#psyVikaPerson,#psyB5Person,#psyThreePerson");
+   if(own&&Array.from(own.options).some(o=>o.value===String(i))){
+    own.value=String(i);own.dispatchEvent(new Event("change",{bubbles:true}));return;
+   }
+   rowIndex=i;modeIndices.class=i;setTab("score");
+  });
+  if(preserveScroll)body.scrollTop=previousScroll;
+ }
  window.PSY_MULTI_METHOD?.mount?.();
  if(DETAILS[methodNow?.name]?.workflow==='semester2026')window.PSY_SEMESTER_2026.syncFooter(DETAILS[methodNow.name],rows,rowIndex);
  if(DETAILS[methodNow?.name]?.workflow==='preschoolSheet')window.PSY_PRESCHOOL.updateFooter(DETAILS[methodNow.name],mainTab);
@@ -641,7 +662,7 @@ function setTab(name){
    try{
     // modalBody, not window, is the scroll container.
     const view=body.getBoundingClientRect(),point=field.getBoundingClientRect();
-    body.scrollTop=Math.max(0,body.scrollTop+point.top-view.top-30);
+    body.scrollTop=Math.max(0,body.scrollTop+point.top-view.top-30-(body.querySelector(".school-quick-person")?.offsetHeight||0));
     field.focus({preventScroll:true});
     if(field===first&&typeof first.select==="function")first.select();
    }catch(_){field.focus({preventScroll:true})}
@@ -731,9 +752,10 @@ function viewOverview(m){
  const shown=(field,fallback)=>copy?.display?.(m,field,fallback)??fallback;
  const author=profileText(shown("author",o.author||d.author||m.author||""));
  const verifiedAuthor=author&&!/сведения об авторе уточняются/i.test(author)?author:"Автор не установлен";
- const age=profileText(shown("age",d.workflow==="orekhovaHouses8"?(d.age||m.age||""):window.PSY_GUIDE_STANDARD?.age(m.name,DETAILS[m.name],m)||o.age||d.age||m.age||""));
- const kind=profileText(shown("type",o.kind||d.kind||m.format||""));
- const count=profileText(shown("count",o.count||d.count||m.count||""));
+ const card=state.view==="school"&&window.PSY_CATALOG.includes(m)?window.PSY_SCHOOL_CARDS?.compose(m,d,o,window.PSY_GUIDE_STANDARD):null;
+ const age=card?.age||profileText(shown("age",d.workflow==="orekhovaHouses8"?(d.age||m.age||""):window.PSY_GUIDE_STANDARD?.age(m.name,DETAILS[m.name],m)||o.age||d.age||m.age||""));
+ const kind=card?.type||profileText(shown("type",o.kind||d.kind||m.format||""));
+ const count=card?.quantity||profileText(shown("count",o.count||d.count||m.count||""));
  const name=profileText(shown("name",window.PSY_SCHOOL_CARDS?.compose?.(m,d,o,window.PSY_GUIDE_STANDARD)?.title||m.name));
  const isProgram=m.theme==="Программы";
  const isRegister=isProgram&&/реестр/i.test(kind);
@@ -751,11 +773,12 @@ function viewOverview(m){
  const items=[...new Set((rawIndicators||[]).map(profileText).filter(Boolean))];
  const indicatorHtml=items.length?'<h3>'+escapeHTML(profileText(o.indicatorsTitle||indicators.title||"Шкалы и показатели"))+'</h3><div class="psy-profile-indicators">'+items.map((t,i)=>'<div class="psy-profile-indicator" data-profile-index="'+i+'"><span>'+escapeHTML(t)+'</span></div>').join("")+'</div>':"";
  const goalHtml=description?'<h3>'+(m.theme==="Программы"?"Цель программы":d.goal||o.goal?"Цель методики":"Назначение материала")+'</h3><p class="psy-profile-description">'+escapeHTML(description)+'</p>':"";
- const source=profileText(o.source||d.source||m.source||"");
- const sourceHtml=/^https?:\/\/[^\s]+$/i.test(source)?'<h3>Первоисточник</h3><p class="psy-profile-source"><a href="'+escapeHTML(source)+'" target="_blank" rel="noopener noreferrer">Открыть первоисточник ↗</a></p>':"";
+ const originalSource=profileText(o.source||d.source||m.source||"");
+ const source=card&&window.PSY_SCHOOL_METHODS?window.PSY_SCHOOL_METHODS.source(m,originalSource):originalSource;
+ const sourceHtml=/^https?:\/\/[^\s]+$/i.test(source)?'<h3>'+(card?'Источник':'Первоисточник')+'</h3><p class="psy-profile-source"><a href="'+escapeHTML(source)+'" target="_blank" rel="noopener noreferrer">'+(card?'Открыть материал':'Открыть первоисточник')+' ↗</a></p>':"";
  const packLinks='';
  let scoringScale='';
- return '<section class="psy-portfolio-reference psy-portfolio-unified"><h3>Общие сведения</h3><div class="psy-profile-lines">'+fieldHtml+'</div>'+(d.id==='cdi-27'||d.workflow==='phillips58'?indicatorHtml+goalHtml:goalHtml+indicatorHtml+scoringScale)+sourceHtml+packLinks+'</section>';
+ return '<section class="psy-portfolio-reference psy-portfolio-unified"><h3>Общие сведения</h3><div class="psy-profile-lines">'+fieldHtml+'</div>'+(!card&&(d.id==='cdi-27'||d.workflow==='phillips58')?indicatorHtml+goalHtml:goalHtml+indicatorHtml+scoringScale)+sourceHtml+packLinks+'</section>';
 }
 
 function viewInstruction(m){
@@ -1094,13 +1117,13 @@ function bindControls(){
  onBulkAdd:names=>{
    if(rows.length===1&&!rows[0].name?.trim()&&!window.PSY_ANALOGIES.count(rows[0].answers))rows.splice(0,1);
    let first=-1;
-   for(const name of names)if(!rows.some(r=>r.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru'))){if(first<0)first=rows.length;rows.push({name:name.trim(),answers:[]});}
+   for(const name of names)if(!rows.some(r=>r.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru'))){if(first<0)first=rows.length;rows.push({name:name.trim(),...window.PSY_SCHOOL_ROSTER.fields(name.trim()),answers:[]});}
    if(!rows.length)rows.push({name:'',answers:[]});
    rowIndex=first>=0?first:Math.max(0,rows.length-1);modeIndices.class=rowIndex;setTab('score');
  },
  onSort:names=>{
    if(names?.length){if(rows.length===1&&!rows[0].name?.trim()&&!window.PSY_ANALOGIES.count(rows[0].answers))rows.splice(0,1);
-     for(const name of names)if(name&&!rows.some(r=>r.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru')))rows.push({name:name.trim(),answers:[]});}
+     for(const name of names)if(name&&!rows.some(r=>r.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru')))rows.push({name:name.trim(),...window.PSY_SCHOOL_ROSTER.fields(name.trim()),answers:[]});}
    if(!rows.length)rows.push({name:'',answers:[]});
    const current=rows[rowIndex];rows.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru',{sensitivity:'base'}));
    rowIndex=names?.length?0:Math.max(0,rows.indexOf(current));modeIndices.class=rowIndex;setTab('score');
@@ -1134,7 +1157,7 @@ function bindControls(){
     const trimmed=String(name).trim();if(!trimmed)continue;
     if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===trimmed.toLocaleLowerCase('ru'))){
      if(first<0)first=rows.length;
-     rows.push({name:trimmed,answers:[],attendance:"present",...(grade?{schoolGrade:Number(grade),ageYears:Number(grade)+6,ageManual:false}:{} ),...(cdiFormat?{cdiInputMode:cdiFormat,cdiInputModeInherited:true}:{}),...(razFormat?{razuvaevaKey:razFormat}:{})});
+     rows.push({name:trimmed,...window.PSY_SCHOOL_ROSTER.fields(trimmed),answers:[],attendance:"present",...(grade?{schoolGrade:Number(grade),ageYears:Number(grade)+6,ageManual:false}:{} ),...(cdiFormat?{cdiInputMode:cdiFormat,cdiInputModeInherited:true}:{}),...(razFormat?{razuvaevaKey:razFormat}:{})});
     }
    }
    if(!rows.length)rows.push({name:"",answers:[]});
@@ -1146,23 +1169,20 @@ function bindControls(){
    rows,rowIndex,calcMode,tab:tabNow,
    onRender:()=>setTab('score'),
    onSelect:i=>{rows.genderNote="";go(i);},
-   onGenderAssigned:()=>{
-    if(!['cdi-27','lazarus-wcq50'].includes(d.id)||calcMode!=='class')return;
-    const current=rows[rowIndex],currentName=current?.name||"Участник "+(rowIndex+1);
-    let next=-1;
-    for(let step=1;step<rows.length;step++){
-     const j=(rowIndex+step)%rows.length;
-     if(rows[j].attendance!=='absent'&&rows[j].name?.trim()&&!['m','f'].includes(rows[j].sex)){next=j;break;}
+   onGenderAssigned:button=>{
+    // Keep the pupil, the control and its screen position, even on a long list.
+    const before=button.getBoundingClientRect().top;
+    const field=button.hasAttribute("data-cp-sex")?"data-cp-sex":"data-711-sex";
+    const side=document.querySelector(".psy-mspss-person-list")?.scrollTop||0;
+    rows.genderNote="";
+    setTab("score");
+    const host=$("#modalBody"),fresh=host.querySelector("["+field+'="'+rows[rowIndex].sex+'"]');
+    if(fresh){
+     host.scrollTop+=fresh.getBoundingClientRect().top-before;
+     fresh.focus({preventScroll:true});
     }
-    if(next>=0){
-     rows.genderNote="Пол сохранен: "+currentName+". Далее: "+(rows[next].name||"участник "+(next+1))+".";
-     go(next,"gender");
-    }else{
-     let first=rows.findIndex(x=>x.attendance!=='absent'&&x.name?.trim());
-     if(first<0)first=0;
-     rows.genderNote="Пол указан всем. Начинаем с: "+(rows[first].name||"участник 1")+".";
-     go(first);
-    }
+    const list=host.querySelector(".psy-mspss-person-list");if(list)list.scrollTop=side;
+    markAssessmentEdited();
    },
    onBulkAdd:names=>{const first=addNames(names);go(first>=0?first:Math.min(rowIndex,rows.length-1));},
    onSort:names=>{
@@ -1209,7 +1229,7 @@ function bindControls(){
     for(const name of names){
      if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru'))){
       if(first<0)first=rows.length;
-      rows.push({name:name.trim(),answers:[]});
+      rows.push({name:name.trim(),...window.PSY_SCHOOL_ROSTER.fields(name.trim()),answers:[]});
      }
     }
     if(!rows.length)rows.push({name:'',answers:[]});
@@ -1219,7 +1239,7 @@ function bindControls(){
    onSort:names=>{
     if(names?.length){
      if(rows.length===1&&!rows[0].name?.trim()&&!window.PSY_SCHULTE.done(rows[0].answers))rows.splice(0,1);
-     for(const name of names)if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru')))rows.push({name:name.trim(),answers:[]});
+     for(const name of names)if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru')))rows.push({name:name.trim(),...window.PSY_SCHOOL_ROSTER.fields(name.trim()),answers:[]});
     }
     if(!rows.length)rows.push({name:'',answers:[]});
     const current=rows[rowIndex];
@@ -1240,7 +1260,7 @@ function bindControls(){
   let first=-1;
   for(const name of names){const value=String(name||"").trim().slice(0,120);if(!value||rows.some(r=>normalized(r.name)===normalized(value))||rows.length>=300)continue;
    let ix=rows.findIndex(r=>!r.pupilId&&!r.name?.trim()&&!r.answers?.some(v=>v!==null&&v!==undefined&&v!==""));
-   if(ix<0){rows.push({name:value,answers:[]});ix=rows.length-1}else rows[ix].name=value;
+   if(ix<0){rows.push({name:value,...window.PSY_SCHOOL_ROSTER.fields(value),answers:[]});ix=rows.length-1}else Object.assign(rows[ix],{name:value},window.PSY_SCHOOL_ROSTER.fields(value));
    if(first<0)first=ix;
   }
   if(first>=0){rowIndex=first;modeIndices.class=first;setTab("score");window.dispatchEvent(new Event("psy-assessment-dirty"))}
@@ -1258,7 +1278,7 @@ function bindControls(){
       if(rows.length===1&&!rows[0].name?.trim()&&!window.PSY_MSPSS.done(rows[0].answers))rows.splice(0,1);
       let first=-1;
       for(const name of names){
-       if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru'))){if(first<0)first=rows.length;rows.push({name:name.trim(),answers:[]});}
+       if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru'))){if(first<0)first=rows.length;rows.push({name:name.trim(),...window.PSY_SCHOOL_ROSTER.fields(name.trim()),answers:[]});}
       }
       if(!rows.length)rows.push({name:'',answers:[]});
       rowIndex=first>=0?first:Math.max(0,rows.length-1);modeIndices.class=rowIndex;setTab('score');
@@ -1266,7 +1286,7 @@ function bindControls(){
     onSort:names=>{
       if(names?.length){
        if(rows.length===1&&!rows[0].name?.trim()&&!window.PSY_MSPSS.done(rows[0].answers))rows.splice(0,1);
-       for(const name of names){if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru')))rows.push({name:name.trim(),answers:[]});}
+       for(const name of names){if(!rows.some(x=>x.name?.trim().toLocaleLowerCase('ru')===name.trim().toLocaleLowerCase('ru')))rows.push({name:name.trim(),...window.PSY_SCHOOL_ROSTER.fields(name.trim()),answers:[]});}
       }
       if(!rows.length)rows.push({name:'',answers:[]});
       const current=rows[rowIndex];
@@ -1300,7 +1320,7 @@ function bindControls(){
      if(!value||known.has(key))continue;
      known.add(key);
      if(first<0)first=rows.length;
-     rows.push({name:value,answers:[],...(oldQuestions?{socioQuestions:oldQuestions.slice()}:{} ),
+     rows.push({name:value,...window.PSY_SCHOOL_ROSTER.fields(value),answers:[],...(oldQuestions?{socioQuestions:oldQuestions.slice()}:{} ),
       ...(oldVariant?{socioVariant:oldVariant}:{})});
     }
     if(!rows.length)rows.push({name:'',answers:[]});
@@ -1429,11 +1449,11 @@ function saveMethodHTML(){
 function openMethod(m){
  if(!m)return;
  if(window.PSY_READINESS&&!window.PSY_READINESS.canOpen(m))return false;
- if(window.PSY_PMPK_SOURCED?.has?.(m.name)){window.PSY_PMPK_SOURCED.open(m.name);return;}
- if(window.PSY_PMPK_PIERON?.has?.(m.name)){window.PSY_PMPK_PIERON.open();return;}
+ if(window.PSY_PMPK_SOURCED?.has?.(m.name)){window.PSY_PMPK_SOURCED.open(m.name);if(state.view==="school"&&window.PSY_CATALOG.includes(m))window.PSY_SCHOOL_PAGES?.special?.(m);return;}
+ if(window.PSY_PMPK_PIERON?.has?.(m.name)){window.PSY_PMPK_PIERON.open();if(state.view==="school"&&window.PSY_CATALOG.includes(m))window.PSY_SCHOOL_PAGES?.special?.(m);return;}
  if(window.PSY_PMPK_OBJECT56?.catalog?.some(x=>x.title===m.name)){const item=window.PSY_PMPK_OBJECT56.catalog.find(x=>x.title===m.name);window.PSY_PMPK_OBJECT56.open(item.object56Id);return;}
- if(window.PSY_PMPK_IVANOVA?.has?.(m.name)){window.PSY_PMPK_IVANOVA.open();return;}
- if(window.PSY_PMPK_PROVERBS?.has?.(m.name)){window.PSY_PMPK_PROVERBS.open();return;}
+ if(window.PSY_PMPK_IVANOVA?.has?.(m.name)){window.PSY_PMPK_IVANOVA.open();if(state.view==="school"&&window.PSY_CATALOG.includes(m))window.PSY_SCHOOL_PAGES?.special?.(m);return;}
+ if(window.PSY_PMPK_PROVERBS?.has?.(m.name)){window.PSY_PMPK_PROVERBS.open();if(state.view==="school"&&window.PSY_CATALOG.includes(m))window.PSY_SCHOOL_PAGES?.special?.(m);return;}
  if(methodNow?.name){socStoreActive();window.PSY_DRAFTS?.flush?.();methodSessions[methodNow.name]={rows,modeSnapshots,modeIndices,calcMode,rowIndex,savedModeRecords,socioBanks,socioActive}};
  methodNow=m;tabNow='overview';activeSavedAssessmentId=null;activeSavedAssessmentTitle='';
  // Public copy editor references a stable ID; the user-facing name may change.
@@ -1469,6 +1489,7 @@ function openMethod(m){
  const matchMSPSS=['simpleAnalogies12','pairedAssoc20'].includes(d?.workflow);
  $('#modal').classList.toggle('psy-mspss-example',mspssPilot||matchMSPSS||cpPilot);
  const tabs=[['overview','Портфолио'],['instruction','Методика / руководство'],['materials','Бланк']];
+ if(!d&&state.view==="school"&&window.PSY_CATALOG.includes(m)&&!window.PSY_SCHOOL_METHODS?.briefs[m.id])tabs.length=1;
  // MSPSS: processing is reached using the original green bottom action.
  header.insertAdjacentHTML('afterend','<nav class="method-tabs" id="methodTabs">'+tabs.map(([key,title])=>'<button class="modal-tab" data-tab="'+key+'">'+title+'</button>').join('')+'</nav>');
  document.querySelectorAll('.modal-tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -1540,7 +1561,7 @@ window.PSY_MULTI_METHOD_BRIDGE={
    d.id==="lazarus-wcq50"?50:d.id==="razuvaeva-osr29"?29:null;
   return {method:m,rows:Array.isArray(active)?active:[],questions};
  },
- open:(id,{mode="one",participant="",pupilId=null,score=true}={})=>{
+ open:(id,{mode="one",participant="",pupilId=null,sex=null,schoolGrade=null,score=true}={})=>{
   const m=(window.PSY_CATALOG||[]).find(x=>x.id===id);
   if(!m||window.PSY_READINESS&&!window.PSY_READINESS.canOpen(m))return {ok:false,reason:"Методика недоступна"};
   if(methodNow?.id!==id){
@@ -1565,8 +1586,9 @@ window.PSY_MULTI_METHOD_BRIDGE={
       (r.pupilId||(r.answers||[]).some(a=>a!==null&&a!==undefined&&a!==""))))
      return {ok:false,reason:"В списке уже есть запись с таким именем. Уточните ребенка и свяжите прежние ответы вручную, чтобы не смешать результаты."};
     ix=rows.findIndex(r=>!r.pupilId&&!String(r.name||"").trim()&&!(r.answers||[]).some(a=>a!==null&&a!==undefined&&a!==""));
-    if(ix<0){rows.push({name:label,pupilId,pupilNameAtSelection:label,answers:[]});ix=rows.length-1}
-    else Object.assign(rows[ix],{name:label,pupilId,pupilNameAtSelection:label});
+    const meta={name:label,pupilId,pupilNameAtSelection:label,...(sex?{sex}:{}),...(schoolGrade?{schoolGrade}:{})};
+    if(ix<0){rows.push({...meta,answers:[]});ix=rows.length-1}
+    else Object.assign(rows[ix],meta);
    }
    rowIndex=ix;modeSnapshots[mode]=rows;modeIndices[mode]=ix;
    setTab(score?"score":"overview");
@@ -1620,13 +1642,14 @@ window.PSY_PUPIL_BRIDGE={
    if(normalize(r.name)!==normalize(p.name))return fail("Имя в текущей строке не совпадает с выбранным профилем.");
    if(rows.some((x,i)=>i!==rowIndex&&x.pupilId===p.pupilId))return fail("Этот ребенок уже связан с другой строкой.");
    if(!confirm("Связать текущую строку с выбранным профилем? Ответы останутся прежними. После этого сохраните результат."))return fail("Связывание отменено.");
-   r.pupilId=p.pupilId;r.pupilNameAtSelection=r.name;
+   r.pupilId=p.pupilId;r.pupilNameAtSelection=r.name;if(!r.sex&&p.sex)r.sex=p.sex;
    setTab("score");window.dispatchEvent(new Event("psy-assessment-dirty"));return {ok:true};
   }
   if(mode!=="one"&&mode!=="class")return fail("Неверный режим.");
   const target=mode===calcMode?rows:modeSnapshots[mode]||[];
   const saved=savedModeRecords[mode]||{};
   if(target.length===incoming.length&&target.every((r,i)=>r.pupilId===incoming[i].pupilId)){
+   if(!saved.id)target.forEach((r,i)=>{if(!r.sex&&incoming[i].sex&&!r.answers?.some(x=>x!=null&&x!==""))r.sex=incoming[i].sex;});
    if(mode!==calcMode){modeSnapshots[calcMode]=rows;modeIndices[calcMode]=rowIndex;calcMode=mode;rows=target;rowIndex=modeIndices[mode]||0;activeSavedAssessmentId=saved.id||null;activeSavedAssessmentTitle=saved.title||"";}
    setTab("score");return {ok:true};
   }
@@ -1782,6 +1805,7 @@ async function openRequestedLibraryMethod(){
    }catch(e){alert(e.message);}
    return;
   }
+  if(q.get("tab")==="instruction"&&methodNow===found&&(DETAILS[found.name]||window.PSY_SCHOOL_METHODS?.briefs[found.id])&&state.view==="school")setTab("instruction");
   const draftMode=q.get("draft");
   if(["one","class"].includes(draftMode)){
    calcMode=draftMode;rows=modeSnapshots[draftMode];rowIndex=modeIndices[draftMode]||0;

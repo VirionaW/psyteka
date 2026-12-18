@@ -19,7 +19,11 @@
   function fill(){
    const prev=person.value,whole=mode.value==="class";search.hidden=person.hidden=link.hidden=whole;
    person.replaceChildren(new Option("Выберите ребенка",""));const q=search.value.trim().toLocaleLowerCase("ru");
-   pupils.filter(p=>!p.archived&&(!group.value||p.class_id===group.value)&&p.name.toLocaleLowerCase("ru").includes(q)).forEach(p=>person.add(new Option(p.name+" · "+(classes.find(c=>c.id===p.class_id)?.name||"Без класса"),p.id)));
+   pupils.filter(p=>!p.archived&&(!group.value||p.class_id===group.value)&&p.name.toLocaleLowerCase("ru").includes(q)).forEach(p=>{
+    const sex=p.sex==="f"?" · Д":p.sex==="m"?" · М":"";
+    const option=new Option(p.name+sex+" · "+(classes.find(c=>c.id===p.class_id)?.name||"Без класса"),p.id);
+    window.PSY_SCHOOL_ROSTER?.mark(option,p.sex);person.add(option);
+   });
    person.value=prev;add.disabled=whole?!group.value:!person.value;link.disabled=!person.value;
   }
   async function apply(attach){

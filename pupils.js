@@ -2,6 +2,9 @@
 (function(){
  const $=id=>document.getElementById(id),api=window.PSY_PUPILS;
  let classes=[],pupils=[],group="all",selected=null,methodTarget=null,seq=0,busy=false;
+ const roster=window.PSY_SCHOOL_ROSTER;
+ roster.mount($("pNames"));
+ $("pEditSex").onchange=()=>roster.mark($("pEditSex"),$("pEditSex").value);
  const query=new URLSearchParams(location.search);
  function zone(view,target=null){$("pPersonalContent").hidden=false;$("pPersonalZone").setAttribute("aria-expanded","true");$("pRosterContent").hidden=view==="archive";$("psySavedResults").hidden=view!=="archive";$("pRosterTab").setAttribute("aria-pressed",String(view!=="archive"));$("pArchiveTab").setAttribute("aria-pressed",String(view==="archive"));if(view==="archive")window.dispatchEvent(new CustomEvent("psy-saved-results-open",{detail:{pupilId:target}}));else void init();}
  $("pPersonalZone").onclick=()=>zone("roster");$("pRosterTab").onclick=()=>zone("roster");$("pArchiveTab").onclick=()=>zone("archive");
@@ -26,13 +29,13 @@
   $("pClassMethod").hidden=!classes.some(c=>c.id===group)||!pupils.some(p=>p.class_id===group&&!p.archived);$("pClassResults").hidden=!classes.some(c=>c.id===group);
   fill($("pAddClass"),classes.some(c=>c.id===group)?group:$("pAddClass").value);
   $("pList").replaceChildren();
-  visible.forEach(p=>{const b=btn(p.name+(p.archived?" · архив":""),()=>open(p.id));b.setAttribute("aria-pressed",String(selected===p.id));$("pList").append(b);});
+  visible.forEach(p=>{const b=btn(p.name+(p.sex==="f"?" · Д":p.sex==="m"?" · М":"")+(p.archived?" · архив":""),()=>open(p.id));b.setAttribute("aria-pressed",String(selected===p.id));roster.mark(b,p.sex);$("pList").append(b);});
   if(!visible.length)$("pList").textContent="В списке пока нет детей.";
  }
  async function load(){[classes,pupils]=await Promise.all([api.classes(),api.pupils()]);render();}
  async function open(id){
   const p=pupils.find(x=>x.id===id);if(!p)return;if(selected!==id)clearResults();selected=id;render();$("pPersonWord").href="/report-builder?"+new URLSearchParams({pupil:id});
-  $("pProfile").hidden=false;$("pTitle").textContent=p.name;void showResults({pupilId:id});$("pSubtitle").textContent=clsName(p.class_id)+(p.archived?" · архив":"");$("pMethod").disabled=p.archived;$("pNewWorkspace").disabled=p.archived;
+  $("pProfile").hidden=false;$("pTitle").textContent=p.name;void showResults({pupilId:id});$("pSubtitle").textContent=clsName(p.class_id)+(p.sex==="f"?" · Девочка":p.sex==="m"?" · Мальчик":" · Пол не указан")+(p.archived?" · архив":"");$("pMethod").disabled=p.archived;$("pNewWorkspace").disabled=p.archived;
   if(query.get("work")==="1"&&$("pPersonWorkspace").hidden){$("pPersonWorkspace").hidden=false;$("pWorkToggle").setAttribute("aria-expanded","true");}
   if(!$("pPersonWorkspace").hidden)void renderWorkspaces(id);
   const host=$("pHistory"),n=++seq;host.textContent="Загружаем историю…";
@@ -161,12 +164,16 @@
   const seen=new Set(pupils.filter(p=>p.class_id===cid).map(p=>norm(p.name)));let duplicate=0;
   names.forEach(n=>{if(seen.has(norm(n)))duplicate++;seen.add(norm(n));});
   if(duplicate&&!confirm("Совпадающих имен: "+duplicate+". Создать отдельные профили?"))return;
-  await api.addPupils(names,cid);$("pNames").value="";group=cid||"none";await load();say("Сохранено профилей: "+names.length+".");
+  const occurrences=new Map(),sexes=names.map(name=>{
+   const key=norm(name).replace(/ё/g,"е").replace(/\s+/g," "),index=occurrences.get(key)||0;
+   occurrences.set(key,index+1);return roster.reviewed(name,$("pNames"),index);
+  });
+  await api.addPupils(names,cid,sexes);$("pNames").value="";$("pNames").dispatchEvent(new Event("input"));group=cid||"none";await load();say("Сохранено профилей: "+names.length+".");
  });};
  $("pSearch").oninput=render;$("pArchived").onchange=render;
- $("pEdit").onclick=()=>{const p=pupils.find(x=>x.id===selected);if(!p)return;$("pEditName").value=p.name;fill($("pEditClass"),p.class_id);$("pEditArchived").checked=p.archived;$("pEditDialog").showModal();};
+ $("pEdit").onclick=()=>{const p=pupils.find(x=>x.id===selected);if(!p)return;$("pEditName").value=p.name;roster.addOptions($("pEditSex"),p.sex);fill($("pEditClass"),p.class_id);$("pEditArchived").checked=p.archived;$("pEditDialog").showModal();};
  $("pEditCancel").onclick=()=>$("pEditDialog").close();
- $("pEditForm").onsubmit=e=>{e.preventDefault();run(async()=>{const name=$("pEditName").value.trim();if(!name)throw Error("Укажите имя.");await api.edit(selected,{name,class_id:$("pEditClass").value||null,archived:$("pEditArchived").checked});$("pEditDialog").close();await load();await open(selected);say("Профиль обновлен.");});};
+ $("pEditForm").onsubmit=e=>{e.preventDefault();run(async()=>{const name=$("pEditName").value.trim();if(!name)throw Error("Укажите имя.");await api.edit(selected,{name,sex:$("pEditSex").value||null,class_id:$("pEditClass").value||null,archived:$("pEditArchived").checked});$("pEditDialog").close();await load();await open(selected);say("Профиль обновлен.");});};
  $("pClassMethod").onclick=()=>method({classId:group});$("pMethod").onclick=()=>method({pupil:selected});
  $("pMethodSearch").oninput=renderMethods;$("pMethodClose").onclick=()=>$("pMethodDialog").close();
  window.addEventListener("focus",()=>{if(!$("pRosterContent").hidden&&!$("pPersonalContent").hidden&&!busy){if(selected)void open(selected);else if(classes.some(c=>c.id===group))void showResults({classId:group},resultFilter);}});

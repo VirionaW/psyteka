@@ -271,7 +271,7 @@
   if(typeof options.overviewMarkup==="string"&&window.PSY_PORTFOLIO_VISUAL?.sharedGoal){
    void window.PSY_PORTFOLIO_VISUAL.sharedGoal(m,options.overviewMarkup,goal).then(value=>{
     if(sharedCopy.get(body)!==state||!body.isConnected||!value)return;
-    state.goal=value;normalizeGoal(body,value,tab);
+    if(state.goal!==value){state.goal=value;normalizeGoal(body,value,tab);state.repaint?.();}
    }).catch(()=>{});
   }
  }
@@ -282,6 +282,7 @@
   // The participant instruction was already normalized before mounting the editor.
   // Leave the original nodes in place so old numbered publication keys stay valid.
   trimRedundant(body);
+  state.repaint?.();
  }
  function render(m,d,tab,body,print,options={}){
   clearDownload();sharedCopy.delete(body);body.classList.toggle("psy-portfolio-shared",["overview","instruction","materials"].includes(tab));if(tab==="overview"){overview(m,d,body);trimRedundant(body);return;}
@@ -294,6 +295,7 @@
    if(/^(С бланком|Без бланка|Открыть бланк|Распечатать А4|Посмотреть и распечатать|Скачать Word|Скачать бланк(?: для ученика)?|Скачать методику(?: · Word)?)$/i.test(t)||/^(Методика и ключ · Word|Бланк ученика · А4)$/i.test(t))hide(n);
   }
   download(m,d,tab,body,print);
+  if(d&&body.closest("#modal.school-method"))window.PSY_SCHOOL_PAGES?.mount(m,d,body,sharedCopy.get(body));
  }
  window.PSY_PORTFOLIO_REFRESH={render,clearDownload,afterPublished,cleanOverview:trimRedundant,invalidate:body=>sharedCopy.delete(body)};
 })();

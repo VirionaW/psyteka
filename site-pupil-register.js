@@ -20,24 +20,24 @@
   }
  }
  const classes=()=>list("psy_pupil_classes","id,name,grade");
- const pupils=()=>list("psy_pupils","id,class_id,name,archived");
+ const pupils=()=>list("psy_pupils","id,class_id,name,archived,sex");
  async function addClass(name,grade){
   const {c,uid}=await ctx();return checked(c.from("psy_pupil_classes").insert({user_id:uid,name,grade:grade||null}).select("id").single());
  }
- async function addPupils(names,classId){
-  const {c,uid}=await ctx();return checked(c.from("psy_pupils").insert(names.map(name=>({user_id:uid,name,class_id:classId||null}))).select("id"));
+ async function addPupils(names,classId,sexes=[]){
+  const {c,uid}=await ctx();return checked(c.from("psy_pupils").insert(names.map((name,i)=>({user_id:uid,name,class_id:classId||null,sex:sexes[i]||null}))).select("id"));
  }
  async function edit(id,changes){
   const {c,uid}=await ctx();return checked(c.from("psy_pupils").update(changes).eq("user_id",uid).eq("id",id).select("id").single());
  }
  async function selection({pupilId,classId}){
   if(!pupilId&&!classId)throw Error("Выберите ребенка или класс.");
-  const {c,uid}=await ctx();let q=c.from("psy_pupils").select("id,name,class_id").eq("user_id",uid).eq("archived",false);
+  const {c,uid}=await ctx();let q=c.from("psy_pupils").select("id,name,class_id,sex").eq("user_id",uid).eq("archived",false);
   q=pupilId?q.eq("id",pupilId):q.eq("class_id",classId);
   const items=await checked(q.order("name").order("id").limit(301));
   if(!items.length||items.length>300)throw Error("В списке должно быть от 1 до 300 активных детей.");
   const grades=new Map((await classes()).map(x=>[x.id,x.grade]));
-  return items.map(x=>({pupilId:x.id,pupilNameAtSelection:x.name,name:x.name,answers:[],...(grades.get(x.class_id)?{schoolGrade:grades.get(x.class_id)}:{})}));
+  return items.map(x=>({pupilId:x.id,pupilNameAtSelection:x.name,name:x.name,answers:[],...(x.sex?{sex:x.sex}:{}),...(grades.get(x.class_id)?{schoolGrade:grades.get(x.class_id)}:{})}));
  }
  async function history(id){
   const {c}=await ctx(),out=[];

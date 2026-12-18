@@ -164,8 +164,8 @@
    for(const code of proposed){
     if(existing.has(code.toLocaleLowerCase("ru")))continue;
     existing.add(code.toLocaleLowerCase("ru"));
-    if(emptyFirst){ctx.rows[0].name=code;ctx.rows[0].attendance="present";emptyFirst=false;if(firstIndex<0)firstIndex=0;}
-    else{ctx.rows.push({name:code,answers:[],attendance:"present"});if(firstIndex<0)firstIndex=ctx.rows.length-1;}
+    if(emptyFirst){Object.assign(ctx.rows[0],{name:code},window.PSY_SCHOOL_ROSTER.fields(code));ctx.rows[0].attendance="present";emptyFirst=false;if(firstIndex<0)firstIndex=0;}
+    else{ctx.rows.push({name:code,...window.PSY_SCHOOL_ROSTER.fields(code),answers:[],attendance:"present"});if(firstIndex<0)firstIndex=ctx.rows.length-1;}
     added++;
    }
    if(!added){message("Такие коды уже есть в списке.");return;}
@@ -812,14 +812,12 @@
   });
   document.querySelectorAll("[data-cp-sex]").forEach(btn=>btn.addEventListener("click",()=>{
    if(type(d)==="cdi"&&!cdiContextReady(d,r,rows,ctx.calcMode))return;
-   const firstAssignment=!["m","f"].includes(r.sex);
    r.sex=btn.dataset.cpSex;
    document.querySelectorAll("[data-cp-sex]").forEach(b=>{
     const active=b.dataset.cpSex===r.sex;b.classList.toggle("is-selected",active);b.setAttribute("aria-pressed",String(active));
    });
    update();
-   if(type(d)==="cdi"&&ctx.calcMode==="class"&&firstAssignment){ctx.onGenderAssigned?.();return;}
-   if(type(d)==="cdi"&&cdiReady(d,r,rows,ctx.calcMode))document.querySelector("input[data-cp-answer]:not(:disabled)")?.focus();
+   ctx.onGenderAssigned?.(btn);
   }));
   document.querySelectorAll("[data-cp-person]").forEach(btn=>btn.addEventListener("click",()=>ctx.onSelect?.(Number(btn.dataset.cpPerson))));
   document.getElementById("cpBottomPerson")?.addEventListener("change",e=>ctx.onSelect?.(Number(e.target.value)));
@@ -1249,9 +1247,8 @@ function bind(d,ctx){
  document.getElementById("school711Age")?.addEventListener("change",e=>{const v=e.target.value.trim()===""?null:Number(e.target.value);r.ageManual=v!==null&&Number.isInteger(v)&&v>=1&&v<=120;r.ageYears=r.ageManual?v:classAge(r.schoolGrade);ctx.onRender?.()});
  document.querySelectorAll("[data-711-sex]").forEach(btn=>btn.addEventListener("click",()=>{
   if(!r.name?.trim()||!ageOk(d,r,ctx.rows,ctx.calcMode))return;
-  const initial=!["f","m"].includes(r.sex);
   r.sex=btn.dataset["711Sex"];
-  if(ctx.calcMode==="class"&&initial&&ctx.onGenderAssigned){ctx.onGenderAssigned();return;}
+  if(ctx.onGenderAssigned){ctx.onGenderAssigned(btn);return;}
   ctx.onRender?.();
  }));
  (d.id==="lazarus-wcq50"?mountWCQInputMode(document):null)?.addEventListener("change",e=>{

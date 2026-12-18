@@ -75,7 +75,8 @@
    }catch(e){mount();status(e.message,true);}
    return;
   }
-  const res=api()?.open(id,{mode,participant:state.participant,pupilId,score});
+  const linked=pupilId&&mode==="class"?api()?.peek(current()?.id,"class")?.rows?.find(r=>r.pupilId===pupilId):null;
+  const res=api()?.open(id,{mode,participant:state.participant,pupilId,sex:linked?.sex,schoolGrade:linked?.schoolGrade,score});
   mount();
   if(!res?.ok)status(res?.reason||"Не удалось открыть методику",true);
  }

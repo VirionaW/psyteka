@@ -85,5 +85,5 @@ document.addEventListener("click",e=>{if(!overlay||!overlay.contains(e.target))r
  const a=b.dataset.proverbsAction;if(a==="close")close();else if(a==="back"){tab="portfolio";draw()}else if(a==="processing"){tab="processing";draw()}else if(a.startsWith("print-"))print(a.slice(6));else if(a.startsWith("word-"))word(a.slice(5));
 });
 if(window.PSY_CATALOG&&!window.PSY_CATALOG.some(x=>x.name===NAME))window.PSY_CATALOG.push({id:ID,name:NAME,theme:"Мышление",author:"Классическая патопсихологическая проба; подбор народных пословиц Метоларии",age:"11-18 лет",format:"Словесная качественная проба",goal:"Понимание переносного смысла и обобщений.",source:SOURCE});
-window.PSY_PMPK_PROVERBS={name:NAME,open,has:n=>n===NAME,test:{phrases:phrases.length,ready,initial:blank}};
+window.PSY_PMPK_PROVERBS={phrases,name:NAME,open,has:n=>n===NAME,test:{phrases:phrases.length,ready,initial:blank}};
 })();

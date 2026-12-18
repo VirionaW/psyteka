@@ -1,0 +1,80 @@
+/* Only school dialogs and the private class editor opt into these styles. */
+.school-roster-review[hidden]{display:none!important}
+.school-roster-review{margin:8px 0 12px;min-width:0}
+.school-roster-review small{display:block;line-height:1.35;margin-bottom:8px}
+.school-roster-people{max-height:228px;overflow:auto;overscroll-behavior:contain}
+[data-roster-sex]{--tint:#edf0f2;--ink:#465462;--edge:#98a6af}
+[data-roster-sex="m"]{--tint:#e2f1ff;--ink:#164d7b;--edge:#4c94ca}
+[data-roster-sex="f"]{--tint:#ffedf3;--ink:#812f52;--edge:#c87698}
+html.dark [data-roster-sex]{--tint:#303b40;--ink:#e0e5e9}
+html.dark [data-roster-sex="m"]{--tint:#1d3e56;--ink:#cbe9ff}
+html.dark [data-roster-sex="f"]{--tint:#492c40;--ink:#ffdaec}
+#pList [data-roster-sex],#pEditSex,.school-roster-people [data-roster-sex],#modal.school-method .psy-mspss-person[data-roster-sex],.school-picker option[data-roster-sex]{
+ background:var(--tint)!important;color:var(--ink)!important;border-color:var(--edge)!important}
+#modal.school-method .psy-mspss-person[data-roster-sex].active,#pList .org-btn[aria-pressed=true]{box-shadow:inset 4px 0 #147d52,inset 0 0 0 2px #147d52!important}
+body .school-roster-review .school-roster-people label{display:flex!important;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:3px 0!important;overflow-wrap:anywhere;border-radius:8px;padding:5px 8px;font-size:14px}
+body .school-roster-review .school-roster-people select{margin:0!important;width:auto!important;min-height:34px!important;padding:5px 7px!important;font:inherit;border:1px solid;border-radius:6px}
+.library-page #modal.modal.school-method{width:calc(100vw - 24px)!important;max-width:none!important;height:calc(100vh - 24px)!important;height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box}
+.library-page #modal.school-method #modalBody{min-width:0;min-height:0;overflow:auto!important;overscroll-behavior:contain;overflow-anchor:none;scroll-padding-top:72px}
+#modal.school-method .school-quick-person{position:sticky;z-index:6;top:0;display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700;color:#175d47;border-radius:12px;background:#e7f6ec;box-shadow:0 2px 6px #143d2420;padding:7px 12px;margin:0 0 10px}
+#modal.school-method .school-quick-person:only-child{display:none}
+.library-page #modal.school-method select.school-picker,#modal.school-method .psy-pupil-toolbar>.btn:first-child,.psy-pupil-picker select,.psy-pupil-picker #pAddClass,#pAddClass{
+ background:#f7fffa!important;border:2px solid #228562!important;color:#10563f!important;font-weight:700!important;
+ box-shadow:0 0 0 3px #38936214!important;border-radius:10px!important;min-height:42px}
+.library-page #modal.school-method select.school-picker,.psy-pupil-picker select,#pAddClass{appearance:auto!important;padding:6px 12px!important;font-size:16px!important;min-width:0!important;max-width:100%!important}
+.library-page #modal.school-method #schoolCurrentPupil{width:min(60%,490px)!important;margin:0!important}
+html.dark #modal.school-method .school-quick-person{background:#183c30;color:#e5fff4}
+html.dark .library-page #modal.school-method select.school-picker,html.dark #modal.school-method .psy-pupil-toolbar>.btn:first-child,html.dark .psy-pupil-picker select,html.dark #pAddClass{background:#132f27!important;border-color:#76d6ad!important;color:#e6fff6!important}
+#modal.school-method :is(.school-picker,.modal-tab,.psy-tab-download,.school-title-link):focus-visible,.school-roster-people select:focus-visible{outline:3px solid #d7a026;outline-offset:2px}
+#modal.school-method .school-title-link{color:var(--accent,#197452);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#modal.school-method #modalBody .school-document{width:min(100%,950px);margin:0 auto 18px;font-family:"Times New Roman",Times,"Liberation Serif",serif}
+#modal.school-method #modalBody .school-document svg.school-page{display:block;width:100%;height:auto;max-height:none;box-shadow:0 0 0 1px #788d8544,0 4px 18px #204a3314;background:white;margin:4px auto 18px}
+#modal.school-method .school-more{margin:14px auto;max-width:1100px}
+#modal.school-method .school-more>summary{cursor:pointer;font-weight:bold;padding:10px 0}
+#modal.school-method .school-file-note{max-width:950px;margin:0 auto 12px;line-height:1.45}
+#modal.school-method #methodTabs #psyTabDownload{background:#197957!important;color:white!important;border:1px solid #106746!important;font-weight:700!important}
+#modal.school-method #methodTabs #psyTabDownload:disabled{opacity:.6}
+#schoolView .school-limited{background:#fff7e7;color:#714611;border-left:3px solid #b58127;padding:10px 12px;line-height:1.35;font-size:15px}
+.dark #schoolView .school-limited{background:#43351a;color:#ffebbe}
+#schoolView .method.school-restricted{justify-content:flex-start;gap:12px}
+#schoolView .method.school-restricted .school-limited{margin-top:auto}
+@media(max-width:700px){
+ .library-page #modal.modal.school-method{width:calc(100vw - 8px)!important;height:calc(100dvh - 8px)!important;max-height:calc(100dvh - 8px)!important;border-radius:14px!important}
+ .library-page #modal.school-method #modalBody{padding:10px!important}
+ .library-page #modal.school-method #methodTabs{padding:4px 10px!important;gap:4px!important;flex-wrap:wrap!important}
+ .library-page #modal.school-method #methodTabs .modal-tab{padding:8px 6px!important;font-size:13px!important;min-width:0!important}
+ .library-page #modal.school-method #methodTabs #psyTabDownload{min-height:34px!important;padding:5px 12px!important;margin-bottom:0}
+ .library-page #modal.school-method .modalhead{padding:9px 10px!important;gap:5px!important}
+ .library-page #modal.school-method .modalhead h2{font-size:17px!important;max-height:4.7em;overflow:auto;overflow-wrap:anywhere}
+ #modal.school-method .school-quick-person{font-size:13px;gap:6px;padding:6px}
+ #modal.school-method .school-document{overflow:auto}
+ #modal.school-method #modalBody .school-document svg.school-page{min-width:0}
+}
+.school-special.pmpk-method-overlay{padding:10px!important}
+.school-special .pmpk-method-shell{width:100%!important;max-width:none!important;height:calc(100dvh - 20px)!important;max-height:none!important}
+.school-special .school-document{width:min(100%,950px);margin:0 auto 15px;overflow:auto}
+.school-special .school-page{display:block;width:100%;height:auto;min-width:0;margin:6px auto 15px;background:white}
+.school-special .school-more>summary{font-weight:bold;cursor:pointer;padding:14px}
+.school-special .school-title-link{color:inherit;text-underline-offset:3px}
+.school-special .pmpk-method-tabs{display:flex!important;flex-wrap:wrap!important;gap:6px}
+.school-special .pmpk-method-tabs .school-special-download{background:#197957!important;color:white!important;margin-left:auto}
+#modal.school-method .school-variant{display:flex;align-items:center;gap:10px;margin:0 auto 12px;max-width:950px;font-weight:bold}
+#modal.school-method .school-variant select{width:auto;min-width:0;max-width:100%;font-size:16px;padding:8px 12px;border:1px solid #49876d;border-radius:8px}
+#modal.school-method .school-file-note a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+.school-document svg.school-page text{font-family:"Times New Roman",Times,"Liberation Serif",serif!important;letter-spacing:normal}
+#modal.school-method .school-zoom,.school-special .school-zoom{display:none}
+@media(max-width:700px){
+ #modal.school-method .school-zoom,.school-special .school-zoom{display:block;color:inherit;background:transparent;font:inherit;font-size:14px;border:1px solid #7fa393;border-radius:8px;padding:7px 10px;margin:0 0 6px auto}
+ #modal.school-method #modalBody .school-document.enlarged svg.school-page,.school-special .school-document.enlarged svg.school-page{min-width:755px}
+}
+#modal.school-method #methodTabs .school-quick-person{position:static;flex:0 1 540px;margin:2px 0 2px auto;min-width:0;font-size:15px;box-shadow:none;padding:3px 8px;white-space:nowrap}
+.library-page #modal.school-method #methodTabs #schoolCurrentPupil{flex:1;min-width:0!important;min-height:36px;margin:0!important}
+.psy-pupil-picker option[data-roster-sex]{background:var(--tint);color:var(--ink)}
+@media(max-width:940px){
+ #modal.school-method #methodTabs:has(.school-quick-person){flex-wrap:wrap!important}
+ #modal.school-method #methodTabs .school-quick-person{flex-basis:100%;margin:1px 0}
+}
+@media(max-width:700px){
+ #modal.school-method #methodTabs .school-quick-person{gap:7px;font-size:13px}
+}

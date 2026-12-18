@@ -187,5 +187,5 @@ function addToCatalog(){
 }
 function preschoolCatalog(){return [{id:definitions[PICT].id,existing:PICT,title:PICT,group:"Диагностика",topic:"Память",author:definitions[PICT].author,age:"6-7",format:"Диагностика опосредованной памяти",goal:definitions[PICT].goal,verified:true,source:PICT_SOURCE}]}
 addToCatalog();
-window.PSY_PMPK_SOURCED={definitions,has:name=>!!definitions[name],open,downloadLines,preschool:preschoolCatalog(),test:{ready:(n,d)=>ready(n,d),outcome,words:words.slice(),pairCount:pairs.length,initial}};
+window.PSY_PMPK_SOURCED={pairs,definitions,has:name=>!!definitions[name],open,downloadLines,preschool:preschoolCatalog(),test:{ready:(n,d)=>ready(n,d),outcome,words:words.slice(),pairCount:pairs.length,initial}};
 })();
