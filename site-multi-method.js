@@ -105,6 +105,7 @@
     (state.mode==="one"&&rows.length===1&&!rows[0].name?rows[0]:null);
   const d=window.PSY_FULL_METHODS?.[found?.method?.name];
   const scorer=window.PSY_MATCH_MSPSS;
+  if(row&&d?.workflow==="schoolScales"){const result=window.PSY_SCHOOL_SCALES.score(d,row.answers);return result?.complete?result:null;}
   if(row&&d?.workflow==="williamsCapB50")return window.PSY_CAPB?.score(row.answers)||null;
   if(!row||!d||!scorer?.supports?.(d))return null;
   try{const z=scorer.scoring(d,row);return z?.complete?z:null;}catch(_){return null;}
@@ -120,7 +121,7 @@
   const scales=Array.isArray(z.scales)?z.scales.filter(s=>Number.isFinite(s.raw)):[];
   return '<div class="psy-multi-calculated">'+esc(main)+'</div>'+
     (scales.length?'<details><summary>Баллы по шкалам</summary><ul>'+
-      scales.slice(0,12).map(x=>'<li>'+esc(x.name||"Шкала")+': '+esc(x.raw)+(Number.isFinite(x.max)?' / '+esc(x.max):'')+'</li>').join("")+'</ul></details>':"");
+      scales.slice(0,d?.workflow==="schoolScales"?scales.length:12).map(x=>'<li>'+esc(x.name||"Шкала")+': '+esc(x.raw)+(Number.isFinite(x.max)?' / '+esc(x.max):'')+'</li>').join("")+'</ul></details>':"");
  }
 
  function personKey(name,id){

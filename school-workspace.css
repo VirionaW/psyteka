@@ -86,3 +86,12 @@ html.dark .library-page #modal.school-method select.school-picker,html.dark #mod
  .library-page #modal.modal.school-method .modalhead :is(#closeModal,#psyMultiPlus,.psy-star-trigger){width:38px!important;height:38px!important;min-height:38px!important;min-width:38px!important}
  .library-page #modal.modal.school-method #methodTabs .modal-tab{padding:7px 5px!important}
 }
+
+/* School response sheets share the current portfolio palette. */
+html.dark #modal.school-scale .school-title-link{color:#a5e5c4}
+html.dark #modal.school-scale .sch-scale-entry :is(input,textarea,select){background:#19362c;color:#f2fbf6;border-color:#587669;color-scheme:dark}
+#modal.school-scale .sch-scale-entry .results-table{max-width:100%;overflow:auto}
+#modal.school-scale .sch-scale-entry .results-table table{min-width:max-content}
+#modal.school-scale .sch-scale-entry .results-table :is(td,th){max-width:15rem;white-space:normal;overflow-wrap:break-word}
+#modal.school-scale .sch-scale-entry .class-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#modal.school-scale .sch-scale-entry select:focus-visible{outline:2px solid currentColor;outline-offset:2px}

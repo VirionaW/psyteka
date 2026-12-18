@@ -223,7 +223,7 @@ if(m.name==="Простые аналогии (словесно-логическ�
 const verified=METHOD_ART_APPROVED_1120.get(m.name);if(verified!==undefined){const x=(verified%5)/4*100;const y=Math.floor(verified/5)*100;return '<span class="method-art-tile psy-new-batch-1120" role="img" aria-label="Иллюстрация к '+escapeHTML(m.name)+'" style="background-position:'+x.toFixed(4)+'% '+y.toFixed(4)+'%"></span>'}const uploaded=METHOD_ART_USER.get(m.name);if(uploaded!==undefined){const file='assets/psyteka-custom-'+String(uploaded).padStart(2,'0')+'.webp?v=20261025userart1';return '<img class="method-art-personal" src="'+file+'" alt="Иллюстрация к '+escapeHTML(m.name)+'" loading="lazy" decoding="async">'}const i=METHOD_ART_INDEX.get(m.name);if(i===undefined)return iconSvg(m.theme);const x=i%8/7*100,y=Math.floor(i/8)/4*100;return '<span class="method-art-tile" role="img" aria-label="Иллюстрация к '+escapeHTML(m.name)+'" style="background-position:'+x.toFixed(4)+'% '+y.toFixed(4)+'%"></span>'}
 function iconSvg(theme){return '<svg viewBox="0 0 40 40" role="img" aria-label="'+escapeHTML(theme)+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+(categoryIcons[theme]||categoryIcons["ПМПК"])+'</svg>'}
 function render(){
- const filtered=C.filter(m=>{const card=window.PSY_SCHOOL_CARDS?.compose(m,DETAILS[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD);const type=card?.type||m.format;const hay=[m.name,card?.author||m.author,m.theme,card?.summary||m.goal,type].join(" ").toLowerCase();return schoolGroupMatches(m)&&(!state.topic||m.theme===state.topic)&&(!state.category||m.theme===state.category)&&(!state.query||hay.includes(state.query.toLowerCase()))&&(!state.format||window.PSY_SCHOOL_CARDS?.classify(m,DETAILS[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)===state.format)});
+ const filtered=C.filter(m=>{const card=window.PSY_SCHOOL_CARDS?.compose(m,DETAILS[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD);const type=card?.type||m.format;const hay=[m.name,card?.author||m.author,m.theme,DETAILS[m.name]?.workflow==="schoolScales"?DETAILS[m.name].origin:"",card?.summary||m.goal,type].join(" ").toLowerCase();return schoolGroupMatches(m)&&(!state.topic||m.theme===state.topic)&&(!state.category||m.theme===state.category)&&(!state.query||hay.includes(state.query.toLowerCase()))&&(!state.format||window.PSY_SCHOOL_CARDS?.classify(m,DETAILS[m.name],window.PSY_PORTFOLIO_EDITS?.[m.name]||{},window.PSY_GUIDE_STANDARD)===state.format)});
  const limited=window.PSY_SCHOOL_METHODS?.restricted(state,schoolGroupMatches,DETAILS,escapeHTML)||[];
  $("#resultCount").textContent="Найдено: "+(filtered.length+limited.length);
  $("#listHeading").textContent=schoolHeading();
@@ -782,6 +782,7 @@ function viewOverview(m){
 }
 
 function viewInstruction(m){
+ if(DETAILS[m.name]?.workflow==='schoolScales')return window.PSY_SCHOOL_SCALES.instruction(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='luscherHub')return window.PSY_LUSCHER_PORTFOLIO.guide();
  if(DETAILS[m.name]?.workflow==='orekhovaHouses8')return window.PSY_OREKHOVA_PORTFOLIO.guide();
  if(DETAILS[m.name]?.workflow==='semester2026')return window.PSY_SEMESTER_2026.instruction(DETAILS[m.name]);
@@ -923,6 +924,7 @@ function materials(m,blank){
  return '<ul>'+d.questions.map(q=>'<li>'+escapeHTML(q)+'</li>').join('')+'</ul>';
 }
 function viewMaterials(m){
+ if(DETAILS[m.name]?.workflow==='schoolScales')return window.PSY_SCHOOL_SCALES.materials(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='luscherHub')return window.PSY_LUSCHER_PORTFOLIO.materials();
  if(DETAILS[m.name]?.workflow==='orekhovaHouses8')return window.PSY_OREKHOVA_PORTFOLIO.materials();
  if(DETAILS[m.name]?.workflow==='semester2026')return window.PSY_SEMESTER_2026.materials(DETAILS[m.name]);
@@ -959,6 +961,7 @@ function viewMaterials(m){
  return '<h3>Стимульный материал и бланк</h3>'+materials(m,false)+(d.questions?.length && d.graphic ? '<h3>Протокол беседы</h3><table class="questions-table"><thead><tr><th>№</th><th>Вопрос психолога</th><th>Ответ / наблюдение</th></tr></thead><tbody>'+d.questions.map((q,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(q)+'</td><td>________________</td></tr>').join('')+'</tbody></table>':"");
 }
 function viewProcessing(m){
+ if(DETAILS[m.name]?.workflow==='schoolScales')return window.PSY_SCHOOL_SCALES.instruction(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='semester2026')return window.PSY_SEMESTER_2026.processing(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='verifiedSix')return window.PSY_REQUESTED_SIX.processing(DETAILS[m.name]);
  if(DETAILS[m.name]?.workflow==='specialToolkit')return window.PSY_SPECIAL_TOOLKIT.calculator(DETAILS[m.name]);
@@ -997,6 +1000,7 @@ function viewProcessing(m){
  return '<h3>Подсчет / фиксация</h3><p>'+escapeHTML(d.scoring)+'</p><h3>Интерпретация</h3><p>'+escapeHTML(d.interpret)+'</p>'+(d.source?'<p>Источник: <a target="_blank" rel="noopener noreferrer" href="'+escapeHTML(d.source)+'">'+escapeHTML(d.source)+'</a></p>':'');
 }
 function getScores(d,answers){
+ if(d?.workflow==='schoolScales')return window.PSY_SCHOOL_SCALES.score(d,answers);
  if(d?.workflow==='semester2026')return window.PSY_SEMESTER_2026.score(d,answers,rows[rowIndex]);
  if(d?.workflow==='verifiedSix')return window.PSY_REQUESTED_SIX.score(d,answers);
  if(d?.workflow==='objectClass16')return window.PSY_OBJECT_CLASSIFY.score(d,answers);
@@ -1042,6 +1046,7 @@ function getScores(d,answers){
  return {raw,index:null,max:n*(d.options.length-1),caption:'Сырая сумма'};
 }
 function viewCalculator(m){
+ if(DETAILS[m.name]?.workflow==='schoolScales')return window.PSY_SCHOOL_SCALES.calculator(DETAILS[m.name],{rows,rowIndex,calcMode});
  const wcq=DETAILS[m.name],wcqUI=window.PSY_SCHOOL_711_UI;
  if(wcq?.id==="lazarus-wcq50"&&wcqUI?.calculator&&wcqUI?.mountWCQInputMode)return wcqUI.calculator(wcq,{rows,rowIndex,calcMode});
  if(DETAILS[m.name]?.workflow==='semester2026')return window.PSY_SEMESTER_2026.calculator(DETAILS[m.name],{rows,rowIndex,calcMode});
@@ -1255,7 +1260,8 @@ function bindControls(){
    onDeleteAll:()=>{rows.splice(0,rows.length,{name:'',answers:[]});rowIndex=0;modeIndices.class=0;setTab('score');},
    onNext:()=>{if(rowIndex>=rows.length-1)return;rowIndex++;modeIndices.class=rowIndex;setTab('score');}
   });
- if(d?.workflow==='williamsCapB50')window.PSY_CAPB.bind(d,{rows,rowIndex,calcMode,onSave:saveCurrentAssessment,onBulkAdd:names=>{
+ if(d?.workflow==='williamsCapB50'||d?.workflow==='schoolScales')
+  (d.workflow==='schoolScales'?window.PSY_SCHOOL_SCALES:window.PSY_CAPB).bind(d,{rows,rowIndex,calcMode,onSave:saveCurrentAssessment,onBulkAdd:names=>{
   const normalized=x=>String(x||"").trim().toLocaleLowerCase("ru");
   let first=-1;
   for(const name of names){const value=String(name||"").trim().slice(0,120);if(!value||rows.some(r=>normalized(r.name)===normalized(value))||rows.length>=300)continue;
@@ -1473,6 +1479,7 @@ function openMethod(m){
  $('#modalBody').innerHTML='';
  const header=$('#modal').querySelector('.modalhead');
  let old=$('#methodTabs');if(old)old.remove();
+ $('#modal').classList.toggle('school-scale',d?.workflow==='schoolScales');
  $('#modal').classList.toggle('psy-six-current',d?.workflow==='verifiedSix');
  const preschoolPilot=d?.workflow==='preschoolSheet';
  const specialPilot=d?.workflow==='specialSheet'||d?.workflow==='specialToolkit';

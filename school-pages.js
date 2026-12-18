@@ -238,6 +238,7 @@
  }
  function guide(p,c){
   const {d,k,card,words,state,root}=c;
+  if(k==="schoolScales")return window.PSY_SCHOOL_SCALES.guide(p,d,card,state.goal);
   p.heading(c.edition);p.para(card.author,13,true,3);
   p.para([card.age,card.quantity].filter(Boolean).join("   ·   "),13,false,12);
   p.section("Цель",k==="socio"?d.goal:state.goal||d.goal||card.summary);
@@ -319,6 +320,7 @@
 
  function blank(p,c){
   const {d,k,root,words,edition}=c,reg=registration.has(k),prot=protocols.has(k);
+  if(k==="schoolScales")return window.PSY_SCHOOL_SCALES.blank(p,d,register);
   const label=reg?"Лист ответов к оригинальному опроснику":prot?"Протокол специалиста":"";
   p.intro(words,[edition,label].filter(Boolean).join(" · "));
   const x=p.margin,w=p.width,Q=d.questions,mm=72/25.4;
@@ -531,6 +533,12 @@
   },isGuide,isGuide?"Подробное руководство и источники":"Исходные материалы");
   state.repaint=render;
   variant(body,m,variantKey,render);
+  if(k==="schoolScales"){
+   const note=document.createElement("div");note.className="school-file-note";note.dataset.psyPresentationOnly="true";
+   const a=document.createElement("a");a.href=d.source;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Открыть авторский опросник ↗";
+   if(!isGuide)note.append("Лист для записи ответов. Вопросы и инструкция находятся в приложении к статье. ");
+   note.append(a);body.querySelector(".school-zoom").before(note);
+  }
   if(!isGuide&&(registration.has(k)||protocols.has(k)||k==="gad7")){
    const note=document.createElement("div");note.className="school-file-note";note.dataset.psyPresentationOnly="true";
    note.textContent=k==="cdi-27"?"Для проведения нужен лицензированный опросник CDI. В PDF включен только лист для записи номера ответа.":
