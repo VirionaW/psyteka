@@ -78,3 +78,11 @@ html.dark .library-page #modal.school-method select.school-picker,html.dark #mod
 @media(max-width:700px){
  #modal.school-method #methodTabs .school-quick-person{gap:7px;font-size:13px}
 }
+@media(max-width:600px){
+ .library-page #modal.modal.school-method .modalhead{display:flex!important;flex-wrap:wrap!important;gap:4px 8px!important;padding:6px 10px!important;justify-content:flex-end;align-items:center}
+ .library-page #modal.modal.school-method .modalhead>div:first-child{flex:1 0 100%;max-width:100%;margin:0!important}
+ .library-page #modal.modal.school-method .modalhead #modalTitle{display:block;max-height:3.6em!important;line-height:1.18!important;margin:0!important;font-size:17px!important;overflow-wrap:anywhere;overflow-y:auto}
+ .library-page #modal.modal.school-method .modalhead .psy-result-notebook-back{margin-right:auto!important}
+ .library-page #modal.modal.school-method .modalhead :is(#closeModal,#psyMultiPlus,.psy-star-trigger){width:38px!important;height:38px!important;min-height:38px!important;min-width:38px!important}
+ .library-page #modal.modal.school-method #methodTabs .modal-tab{padding:7px 5px!important}
+}

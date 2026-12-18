@@ -616,7 +616,8 @@
   }
   new MutationObserver(paint).observe(overlay,{childList:true});
   paint();
-  if(new URLSearchParams(location.search).get("tab")==="instruction")overlay.querySelectorAll(".pmpk-method-tabs [role=tab]")[1]?.click();
+  const requested=new URLSearchParams(location.search);
+  if(requested.get("tab")==="instruction"&&requested.get("method")===m.name)overlay.querySelectorAll(".pmpk-method-tabs [role=tab]")[1]?.click();
  }
  // Reference-only entries keep their existing readiness and never acquire a calculator.
  // Page numbers and response positions refer to the displayed edition.
