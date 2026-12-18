@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 global.window={PSY_CATALOG:[],PSY_FULL_METHODS:{},PSY_SIX_ART:{}};
 require("../school-scales.js");
 const {score}=window.PSY_SCHOOL_SCALES;
-const list=Object.values(window.PSY_FULL_METHODS);assert.equal(list.length,11);
+const list=Object.values(window.PSY_FULL_METHODS);assert.equal(list.length,13);
 const full=(d,k)=>Array(d.n).fill(k);
 const raw=(d,a)=>score(d,a).scales.map(s=>s.raw);
 for(const d of list){
@@ -15,7 +15,7 @@ for(const d of list){
    assert.equal(score(d,arr),null);
  }
 }
-const [sch,life,climate,optim,pers,self,stress,cyrm,uvps,respons,berg]=list;
+const [sch,life,climate,optim,pers,self,stress,cyrm,uvps,respons,berg,cope,regush]=list;
 assert.deepEqual(raw(sch,[4,4,1,1,4,4,1,1,1,1,4,4]),[8,8,8,8,8,8,48]);
 assert.deepEqual(raw(sch,[1,1,4,4,1,1,4,4,4,4,1,1]),[2,2,2,2,2,2,12]);
 for(const [n,b] of [[12,"Низкий"],[31,"Низкий"],[32,"Средний"],[43,"Средний"],[44,"Высокий"],[48,"Высокий"]]){
@@ -43,4 +43,17 @@ assert.deepEqual(raw(respons,full(respons,1)),[6,4,3,3,4,20,4,3]);
 const v=full(respons,5);v[1]=4;
 assert.deepEqual(raw(respons,v),[30,20,15,15,20,100,20,14]);
 assert.deepEqual(raw(berg,[1,2,3,4,5,5]),[20]);
-console.log("All 11 keys passed.");
+assert.deepEqual(raw(cope,full(cope,1)),Array(15).fill(2));
+assert.deepEqual(raw(cope,full(cope,4)),Array(15).fill(8));
+const byQuestion=[7,10,4,2,7,15,8,11,5,3,1,4,14,12,8,9,1,6,10,2,13,3,5,9,11,12,13,14,15,6];
+byQuestion.forEach((s,i)=>{
+ const items=full(cope,1);items[i]=4;
+ assert.deepEqual(raw(cope,items),Array.from({length:15},(_,j)=>j+1===s?5:2));
+});
+assert.deepEqual(raw(regush,full(regush,1)),Array(7).fill(1));
+assert.deepEqual(raw(regush,full(regush,5)),Array(7).fill(5));
+const profile=Array.from({length:60},(_,i)=>Math.min(5,Math.floor(i/10)+1));
+profile[59]=2;
+assert.deepEqual(raw(regush,profile),[1,2,3,4,5,4.7,3.28]);
+assert.ok(score(regush,profile).scales.every(s=>s.min===1&&s.max===5));
+console.log("All 13 keys passed.");

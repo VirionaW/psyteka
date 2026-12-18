@@ -145,6 +145,37 @@
    labels:["Очень редко","Редко","Иногда","Часто","Очень часто"],
    scales:[scale("Выраженность признаков проблемного использования",series(1,6))],
    interpret:"Чем выше сумма, тем чаще подросток отмечал описанные проявления. Обратите внимание на потерю контроля и помехи повседневным делам. Порог для индивидуального заключения по этой сумме не задан."
+  },
+  {
+   id:"sch-cope-30a-2024",name:"Копинг-стратегии подростков (COPE-30A)",theme:"Адаптация",
+   author:"М. А. Одинцова, Н. П. Радчикова (2024)",
+   origin:"Подростковая форма COPE-30A на основе опросника Ч. Карвера, М. Шейера и Дж. Вайнтрауба.",
+   source:"https://psyjournals.ru/journals/psyedu/archive/2024_n3/psyedu_2024_n3_Odintsova_Radchikova.pdf#page=13",age:"12-18 лет",n:30,first:1,
+   goal:"Выяснить, как подросток обычно справляется с трудностями.",
+   instructions:"Вспомни, как ты обычно поступаешь, когда возникают трудности. Для каждого пункта отметь один ответ.",
+   procedure:"Используйте внеситуативную форму.",
+   labels:["Нет","Изредка","Иногда","Часто"],
+   scales:[scale("Позитивное переформулирование и личностный рост",[11,17]),scale("Мысленный уход от проблемы",[4,20]),
+    scale("Концентрация на эмоциях и их выражение",[10,22]),scale("Инструментальная поддержка",[3,12]),
+    scale("Активное совладание",[9,23]),scale("Отрицание",[18,30]),scale("Обращение к религии",[1,5]),scale("Юмор",[7,15]),
+    scale("Поведенческий уход от проблемы",[16,24]),scale("Сдерживание",[2,19]),scale("Эмоциональная поддержка",[8,25]),
+    scale("Использование «успокоительных»",[14,26]),scale("Принятие",[21,27]),
+    scale("Подавление конкурирующей деятельности",[13,28]),scale("Планирование",[6,29])],
+   interpret:"Чем выше балл, тем чаще используется стратегия. Обсудите, в каких ситуациях она помогала. Общей суммы нет."
+  },
+  {
+   id:"sch-regush-60-2023",name:"Психологические проблемы подростков в реальной и виртуальной среде",theme:"Адаптация",
+   author:"Л. А. Регуш, Е. В. Алексеева, О. Р. Веретина, А. В. Орлова, Ю. С. Пежемская (2023)",
+   origin:"Форма из 60 утверждений о повседневных переживаниях подростка.",
+   source:"https://psyjournals.ru/journals/chp/archive/2023_n1/chp_2023_n1_Regush_et_al.pdf#page=7",age:"13-17 лет",n:60,first:1,average:true,
+   goal:"Определить, какие стороны жизни вызывают у подростка наибольшее беспокойство в школе, дома, в общении и в интернете.",
+   instructions:"Для каждого утверждения отметь, насколько ты с ним согласен. Выбери один ответ в каждой строке.",
+   procedure:"Предложите подростку оценить собственные переживания. Для обсуждения выберите сферы с наиболее высокими средними оценками.",
+   labels:["Абсолютно не согласен","Скорее нет","Трудно сказать","Скорее согласен","Совершенно согласен"],
+   scales:[scale("Общественная и личная безопасность",series(1,10)),scale("Становление идентичности",series(11,20)),
+    scale("Общение",series(21,30)),scale("Взаимоотношения с родителями",series(31,40)),
+    scale("Погруженность в интернет",series(41,50)),scale("Школа",series(51,60)),total("Общая проблемная озабоченность")],
+   interpret:"Чем выше средний балл, тем сильнее подростка волнует эта сфера. Даже при невысоком общем результате отдельная проблема может быть значимой. Уточните, с какой ситуации подросток хотел бы начать разговор."
   }
  ];
  function label(d,i){
@@ -156,6 +187,7 @@
   return d.labels.map((v,i)=>(d.first+i)+" – "+v.toLowerCase()).join("  ·  ");
  }
  function key(d,s){
+  if(d.average&&s.total)return "Среднее всех "+s.items.length+" ответов";
   if(s.total)return "Сумма первых "+s.components+" шкал";
   if(d.pair)return s.items.map(i=>Math.abs(i)+(i<0?"а":"б")).join(", ");
   if(d.control&&Math.abs(s.items[0])>d.control)return "II, 1-5 (все обратные)";
@@ -182,10 +214,12 @@
   for(const s of d.scales){
    if(s.total){s.items=parts.flat();s.components=parts.length}
    else parts.push(s.items);
-   s.min=d.first*s.items.length;s.max=d.last*s.items.length;
+   const factor=d.average?1:s.items.length;
+   s.min=d.first*factor;s.max=d.last*factor;
   }
   d.rule=d.pair?"За совпадение с ключом начисляется 1 балл, за другой ответ – 0.":
     d.events?"По каждой строке ключа подсчитайте число отмеченных событий и отдельно сумму оценок их силы.":
+    d.average?"По каждой шкале разделите сумму баллов на число пунктов шкалы. Общий показатель вычисляйте по всем ответам до округления.":
     "Сложите баллы по каждому набору пунктов."+(d.scales.some(s=>s.items.some(i=>i<0))?" Пункты со звездочкой учитываются в обратном порядке. Вычтите ответ из "+(d.first+d.last)+".":"");
   d.scoring=d.rule+" "+d.scales.map(s=>s.name+" ("+key(d,s)+")"+(s.limits?" – "+bands(s):"")).join(". ")+".";
   d.legend=legend(d);
@@ -203,10 +237,11 @@
   if(a.includes(null))return null;
   const scales=[];
   for(const s of d.scales){
-   const raw=s.items.reduce((sum,k)=>{
+   const sum=s.items.reduce((sum,k)=>{
     const v=a[Math.abs(k)-1];
     return sum+(k<0?d.first+d.last-v:v);
    },0);
+   const raw=d.average?Math.round(100*sum/s.items.length)/100:sum;
    if(d.events)scales.push({name:s.name+" · события",raw:s.items.filter(k=>a[k-1]>0).length,min:0,max:s.items.length});
    const band=s.limits?s.limits[1][s.limits[0].findIndex(x=>raw<=x)]:"";
    scales.push({name:s.name+(d.events?" · сила":""),raw,min:s.min,max:s.max,band});
@@ -235,7 +270,7 @@
   const extended=d.scales.some(s=>s.limits);
   const heading=["Шкала",d.pair?"Совпадения":"Пункты",extended?"Границы в баллах":d.events?"Число / сила":"Баллы"];
   p.table(heading,d.scales.map(s=>[s.name,key(d,s),bands(s)||(d.events?"0-"+s.items.length+" / ":"")+s.min+"-"+s.max]),
-   extended?[154,96,274]:[195,227,102],{size:11.5,align:0,min:20,pad:4});
+   extended?[154,96,274]:d.scales.length>12?[320,102,102]:[195,227,102],{size:11.5,align:0,min:20,pad:d.scales.length>12?3:4});
   p.section("Интерпретация",d.interpret);
   p.para("Источник · "+d.source,10.5);
  }
@@ -250,7 +285,7 @@
   if(d.control){
    p.para("I",12,true,3);register(p,d.control,headings,1,1,215);
    p.para("II",12,true,3);register(p,d.n-d.control,headings,1);
-  }else register(p,d.n,headings,d.n>16?2:1);
+  }else register(p,d.n,headings,d.n>50?3:d.n>16?2:1);
  }
  function calculator(d,{rows,rowIndex,calcMode}){
   const row=rows[rowIndex],many=calcMode==="class";
@@ -275,12 +310,13 @@
    '<button class="btn" id="resetParticipant">Очистить ответы</button></div>'+
    '<div data-sch-out></div><div data-sch-class></div><button class="btn" data-sch-file disabled>Скачать результаты CSV</button></section>';
  }
+ const decimal=v=>String(v).replace(".",",");
  function matrix(d,rows){
   const results=rows.map(r=>score(d,r.answers));
   const cols=results.find(z=>z?.complete)?.scales.map(s=>s.name)||[];
   return [["Участник","Статус",...cols],...results.map((z,i)=>[
    rows[i].name||"Участник "+(i+1),z?.caption||(z?.complete?"Заполнено":"Не все ответы"),
-   ...cols.map((_,j)=>z?.complete?z.scales[j].raw:"")
+   ...cols.map((_,j)=>z?.complete?decimal(z.scales[j].raw):"")
   ])];
  }
  function exportFile(d,rows){
@@ -303,7 +339,7 @@
    state.textContent=z?.invalid?z.caption:"Заполнено "+done+" из "+d.n+(z?.complete?" · Расчет выполнен":"");
    const out=one("[data-sch-out]");
    out.innerHTML=z?.complete?'<h3>Результаты</h3>'+(z.caption?'<p>'+esc(z.caption)+'</p>':'')+
-    '<div class="psy-six-results">'+z.scales.map(s=>'<div><strong>'+esc(s.name)+'</strong><span>'+s.raw+' ('+s.min+'-'+s.max+')'+(s.band?' · '+esc(s.band):'')+'</span></div>').join("")+'</div><p>'+esc(d.interpret)+'</p>':"";
+    '<div class="psy-six-results">'+z.scales.map(s=>'<div><strong>'+esc(s.name)+'</strong><span>'+decimal(s.raw)+' ('+s.min+'-'+s.max+')'+(s.band?' · '+esc(s.band):'')+'</span></div>').join("")+'</div><p>'+esc(d.interpret)+'</p>':"";
    file.disabled=!ctx.rows.some(r=>score(d,r.answers)?.complete);
    if(ctx.calcMode==="class")one("[data-sch-class]").innerHTML='<h3>Результаты класса</h3><div class="results-table"><table>'+matrix(d,ctx.rows).map((cells,i)=>{
     const t=i?"td":"th";
@@ -360,7 +396,9 @@
   '<path fill="#98cbb1" d="M50 72C20 69 14 43 15 27Q52 32 50 72Zm0-17Q42 22 81 15Q84 50 50 55Z"/><path d="M50 82V50m0 22L30 45m20 10 18-24M25 83h50"/>',
   '<ellipse cx="43" cy="40" rx="26" ry="29" fill="#b4d7e5"/><path d="M32 43l18-18m-9 24 14-14" stroke="white"/><path d="M57 66l15 19q8 6 10-5L65 58" fill="#eeb27d"/>',
   '<path d="M23 17h54v68H23z" fill="#cedfd4"/><path d="M37 13h26v12H37z" fill="#ecbb84"/><path d="M32 40l5 5 8-10m-13 24 5 5 8-10m8-13h14M53 60h14"/>',
-  '<rect x="28" y="12" width="44" height="76" rx="7" fill="#adcec9"/><path d="M44 78h12M43 20h14"/><path fill="#f4cb89" d="M46 30h39v26H65L53 64v-8h-7z"/><path d="M56 43h1m8 0h1m8 0h1"/>'
+  '<rect x="28" y="12" width="44" height="76" rx="7" fill="#adcec9"/><path d="M44 78h12M43 20h14"/><path fill="#f4cb89" d="M46 30h39v26H65L53 64v-8h-7z"/><path d="M56 43h1m8 0h1m8 0h1"/>',
+  '<circle cx="50" cy="50" r="34" fill="#c6dfe8"/><path d="M63 27L57 57 37 73 43 43z" fill="#f9c381"/><path d="M43 43L57 57M50 16v6m0 56v6m-34-34h6m56 0h6"/>',
+  '<rect x="13" y="18" width="74" height="50" rx="6" fill="#aed6cb"/><path d="M50 68v12M32 81h36"/><circle cx="50" cy="43" r="18" fill="#ffefc5"/><path d="M32 43h36m-18-18q-16 18 0 36 16-18 0-36"/>'
  ];
  forms.forEach((d,i)=>{
   if(window.PSY_CATALOG.some(m=>m.id===d.id||m.name===d.name))return;
