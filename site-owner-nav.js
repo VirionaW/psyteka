@@ -11,7 +11,7 @@
 
  function loadStudio(){
   if(document.querySelector('script[data-psy-owner-studio]'))return;
-  if(!document.querySelector('link[data-psy-owner-studio]')){
+  if(!document.querySelector('link[data-psy-owner-studio],link[href*="site-owner-studio.css"]')){
    const css=document.createElement("link");
    css.rel="stylesheet";css.href="/site-owner-studio.css?v=20261220studio1";css.dataset.psyOwnerStudio="1";
    document.head.append(css);
