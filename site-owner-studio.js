@@ -12,7 +12,7 @@
  const client=identity.client||window.PSY_AUTH_CLIENT;
  if(!client)return;
 
- const defaults={cardMin:300,cardHeight:300,radius:18,gap:18,imageSize:82,titleSize:17,padding:18,buttonAlign:"stretch"};
+ const defaults={cardHeight:300,radius:18,gap:18,imageSize:82,titleSize:17,padding:18,buttonAlign:"stretch"};
  const tones=["green","lightgreen","yellow","orange","red","neutral"];
  let live=new Map(),settings={...defaults},current=null,currentMeta={},pendingImage=null,customIds=new Set();
 
@@ -67,7 +67,6 @@
  function applySettings(value){
   const s={...defaults,...value};
   const root=document.documentElement;
-  root.style.setProperty("--psy-studio-card-min",Math.max(220,Math.min(520,Number(s.cardMin)||defaults.cardMin))+"px");
   root.style.setProperty("--psy-studio-card-height",Math.max(220,Math.min(560,Number(s.cardHeight)||defaults.cardHeight))+"px");
   root.style.setProperty("--psy-studio-card-radius",Math.max(0,Math.min(40,Number(s.radius)||0))+"px");
   root.style.setProperty("--psy-studio-card-gap",Math.max(4,Math.min(40,Number(s.gap)||defaults.gap))+"px");
@@ -88,7 +87,7 @@
   '<div class="psy-owner-studio-body">'+
    '<section class="psy-owner-studio-section" data-studio-section="design">'+
     '<h3>Все карточки сразу</h3><p>Эти настройки применяются ко всему школьному каталогу, а не к одной карточке.</p>'+
-    '<label>Минимальная ширина карточки<div class="psy-studio-range-row"><input type="range" min="220" max="520" step="10" data-setting="cardMin"><output></output></div></label>'+
+
     '<label>Минимальная высота карточки<div class="psy-studio-range-row"><input type="range" min="220" max="560" step="10" data-setting="cardHeight"><output></output></div></label>'+
     '<label>Скругление углов<div class="psy-studio-range-row"><input type="range" min="0" max="40" step="1" data-setting="radius"><output></output></div></label>'+
     '<label>Расстояние между карточками<div class="psy-studio-range-row"><input type="range" min="4" max="40" step="1" data-setting="gap"><output></output></div></label>'+
@@ -145,7 +144,7 @@
    const name=input.dataset.setting;
    input.value=settings[name]??defaults[name];
    const out=input.parentElement?.querySelector("output");
-   if(out)out.value=String(input.value)+(name==="radius"||name==="gap"||name==="imageSize"||name==="titleSize"||name==="padding"||name==="cardMin"||name==="cardHeight"?" px":"");
+   if(out)out.value=String(input.value)+(name==="radius"||name==="gap"||name==="imageSize"||name==="titleSize"||name==="padding"||name==="cardHeight"?" px":"");
   });
  }
  function collectSettings(){
