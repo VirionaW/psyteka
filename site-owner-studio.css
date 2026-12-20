@@ -11,7 +11,7 @@
  --psy-studio-card-action:stretch;
 }
 .library-page #catalog.catalog{
- grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--psy-studio-card-min)),1fr))!important;
+ grid-template-columns:repeat(var(--psy-user-card-columns,3),minmax(0,1fr))!important;
  gap:var(--psy-studio-card-gap)!important;
 }
 .library-page #catalog .method{
@@ -140,3 +140,13 @@ html.dark .psy-owner-studio button.psy-studio-primary{background:#367f58}
  .psy-owner-studio .psy-studio-level input[type="text"]{grid-column:1 / -1}
  .psy-owner-studio .psy-studio-file-row{grid-template-columns:1fr}
 }
+
+.psy-feedback-entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.psy-card-columns{display:inline-flex;align-items:center;gap:4px;padding:3px;border:1px solid #d5e0d6;border-radius:10px;background:#f7faf6}
+.psy-card-columns>span{padding:0 5px;color:#718174;font-size:12px;font-weight:700}
+.psy-card-columns button{width:30px;height:28px;border:0;border-radius:7px;background:transparent;color:#4f6957;font:800 12px/1 system-ui;cursor:pointer}
+.psy-card-columns button:hover{background:#e8f0e7}
+.psy-card-columns button.is-active{background:#2c704e;color:#fff}
+@media(max-width:1050px){html[data-psy-card-columns="4"] .library-page #catalog.catalog{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:780px){html[data-psy-card-columns="3"] .library-page #catalog.catalog,html[data-psy-card-columns="4"] .library-page #catalog.catalog{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:520px){.library-page #catalog.catalog{grid-template-columns:1fr!important}.psy-card-columns{display:none}}
