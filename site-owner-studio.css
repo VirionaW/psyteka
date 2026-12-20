@@ -150,3 +150,19 @@ html.dark .psy-owner-studio button.psy-studio-primary{background:#367f58}
 @media(max-width:1050px){html[data-psy-card-columns="4"] .library-page #catalog.catalog{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:780px){html[data-psy-card-columns="3"] .library-page #catalog.catalog,html[data-psy-card-columns="4"] .library-page #catalog.catalog{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:520px){.library-page #catalog.catalog{grid-template-columns:1fr!important}.psy-card-columns{display:none}}
+
+/* Automatic visual language by method type. */
+.library-page #catalog .method[data-method-kind]{--psy-kind:#398a67;border-color:color-mix(in srgb,var(--psy-kind) 34%,#dfe8df)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--psy-kind) 5%,#fff),#fff 72%)!important}
+.library-page #catalog .method[data-method-kind="drawing"]{--psy-kind:var(--psy-kind-drawing,#c85f5f)}
+.library-page #catalog .method[data-method-kind="projective"]{--psy-kind:var(--psy-kind-projective,#b56b75)}
+.library-page #catalog .method[data-method-kind="questionnaire"]{--psy-kind:var(--psy-kind-questionnaire,#398a67)}
+.library-page #catalog .method[data-method-kind="test"],.library-page #catalog .method[data-method-kind="graphic"]{--psy-kind:var(--psy-kind-test,#4d8fb5)}
+.library-page #catalog .method[data-method-kind="interview"]{--psy-kind:var(--psy-kind-interview,#a27b3f)}
+.library-page #catalog .method[data-method-kind="sociometry"]{--psy-kind:var(--psy-kind-sociometry,#8066ad)}
+.library-page #catalog .method[data-method-kind="program"]{--psy-kind:var(--psy-kind-program,#5f7f91)}
+.library-page #catalog .method[data-method-kind] .tags .tag{background:color-mix(in srgb,var(--psy-kind) 11%,#fff)!important;color:color-mix(in srgb,var(--psy-kind) 78%,#273b31)!important}
+.library-page #catalog .method[data-method-kind] .actions>.btn.primary{background:var(--psy-kind)!important;border-color:var(--psy-kind)!important;color:#fff!important}
+.library-page #catalog .method[data-method-kind] .glyph{border-color:color-mix(in srgb,var(--psy-kind) 28%,#d9e3dc)!important;background:color-mix(in srgb,var(--psy-kind) 6%,#fff)!important}
+.psy-owner-studio .psy-studio-color-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.psy-owner-studio .psy-studio-color-grid label{grid-template-columns:1fr 46px;align-items:center;border:1px solid #d8e3d8;border-radius:10px;padding:8px 9px;background:#f8fbf7}
+.psy-owner-studio .psy-studio-color-grid input[type="color"]{width:42px;height:32px;min-height:32px;padding:2px;border-radius:8px;cursor:pointer}
