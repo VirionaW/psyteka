@@ -12,7 +12,7 @@
  const client=identity.client||window.PSY_AUTH_CLIENT;
  if(!client)return;
 
- const defaults={cardHeight:300,radius:18,gap:18,imageSize:82,titleSize:17,padding:18,buttonAlign:"stretch"};
+ const defaults={cardHeight:300,radius:18,gap:18,imageSize:82,titleSize:17,padding:18,buttonAlign:"stretch",colorDrawing:"#c85f5f",colorProjective:"#b56b75",colorQuestionnaire:"#398a67",colorTest:"#4d8fb5",colorInterview:"#a27b3f",colorSociometry:"#8066ad",colorProgram:"#5f7f91"};
  const tones=["green","lightgreen","yellow","orange","red","neutral"];
  let live=new Map(),settings={...defaults},current=null,currentMeta={},pendingImage=null,customIds=new Set();
 
@@ -76,6 +76,7 @@
   const map={left:"flex-start",center:"center",right:"flex-end",stretch:"stretch"};
   root.style.setProperty("--psy-studio-card-action",map[s.buttonAlign]||"stretch");
   root.style.setProperty("--psy-studio-action-width",s.buttonAlign==="stretch"?"100%":"auto");
+  [["drawing","colorDrawing"],["projective","colorProjective"],["questionnaire","colorQuestionnaire"],["test","colorTest"],["interview","colorInterview"],["sociometry","colorSociometry"],["program","colorProgram"]].forEach(([kind,name])=>root.style.setProperty("--psy-kind-"+kind,s[name]||defaults[name]));
  }
 
  const launch=el("button","psy-owner-studio-launch","✎ Панель");
@@ -95,6 +96,8 @@
     '<label>Размер названия<div class="psy-studio-range-row"><input type="range" min="13" max="26" step="1" data-setting="titleSize"><output></output></div></label>'+
     '<label>Внутренний отступ<div class="psy-studio-range-row"><input type="range" min="10" max="34" step="1" data-setting="padding"><output></output></div></label>'+
     '<label>Кнопка на карточке<select data-setting="buttonAlign"><option value="stretch">На всю ширину</option><option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option></select></label>'+
+    '<div class="psy-studio-divider"></div><h4>Цвета по виду методики</h4><p>Цвет применяется автоматически к карточке, плашкам и кнопке. Новая методика тоже получит цвет своего вида.</p>'+
+    '<div class="psy-studio-color-grid"><label>Рисуночные<input type="color" data-setting="colorDrawing"></label><label>Проективные<input type="color" data-setting="colorProjective"></label><label>Опросники и анкеты<input type="color" data-setting="colorQuestionnaire"></label><label>Пробы и тесты<input type="color" data-setting="colorTest"></label><label>Беседы и наблюдение<input type="color" data-setting="colorInterview"></label><label>Социометрия<input type="color" data-setting="colorSociometry"></label><label>Программы и подборки<input type="color" data-setting="colorProgram"></label></div>'+
     '<div class="psy-studio-actions"><button class="psy-studio-btn psy-studio-primary" type="button" id="psyStudioSaveDesign">Сохранить для сайта</button><button class="psy-studio-btn" type="button" id="psyStudioResetDesign">Исходные размеры</button></div><p class="psy-studio-status" id="psyStudioDesignStatus"></p>'+
    '</section>'+
    '<section class="psy-owner-studio-section" data-studio-section="method" hidden>'+
