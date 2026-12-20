@@ -1,0 +1,142 @@
+/* Owner studio: one manual control panel for Metolaria. Public card rules use CSS variables
+   populated from versioned content. The panel itself is owner-only. */
+:root{
+ --psy-studio-card-min:300px;
+ --psy-studio-card-height:300px;
+ --psy-studio-card-radius:18px;
+ --psy-studio-card-gap:18px;
+ --psy-studio-card-image:82px;
+ --psy-studio-card-title:17px;
+ --psy-studio-card-padding:18px;
+ --psy-studio-card-action:stretch;
+}
+.library-page #catalog.catalog{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--psy-studio-card-min)),1fr))!important;
+ gap:var(--psy-studio-card-gap)!important;
+}
+.library-page #catalog .method{
+ box-sizing:border-box;
+ min-height:var(--psy-studio-card-height)!important;
+ border-radius:var(--psy-studio-card-radius)!important;
+ padding:var(--psy-studio-card-padding)!important;
+}
+.library-page #catalog .method h3{font-size:var(--psy-studio-card-title)!important}
+.library-page #catalog .method .glyph{
+ width:var(--psy-studio-card-image)!important;
+ height:var(--psy-studio-card-image)!important;
+ min-width:var(--psy-studio-card-image)!important;
+ max-width:var(--psy-studio-card-image)!important;
+ border-radius:calc(var(--psy-studio-card-radius) * .72)!important;
+ overflow:hidden;
+}
+.library-page #catalog .method .glyph .psy-picture,
+.library-page #catalog .method .glyph .method-art-personal,
+.library-page #catalog .method .glyph .method-art-tile{
+ width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+ object-fit:cover!important;border-radius:inherit!important;
+}
+.library-page #catalog .method.psy-no-art .head{gap:14px!important}
+.library-page #catalog .method .glyph.psy-studio-placeholder{
+ display:grid!important;place-items:center!important;
+ background:color-mix(in srgb,var(--area,#2b7551) 7%,#fff)!important;
+ border:1px solid color-mix(in srgb,var(--area,#2b7551) 24%,#dfe8df)!important;
+}
+.library-page #catalog .method .psy-studio-empty-square{
+ display:block;width:44%;aspect-ratio:1;border:2px solid color-mix(in srgb,var(--area,#2b7551) 52%,#b5c8bb);
+ border-radius:5px;opacity:.72;
+}
+.library-page #catalog .method .actions{
+ display:flex!important;
+ justify-content:var(--psy-studio-card-action,stretch)!important;
+}
+.library-page #catalog .method .actions>.btn.primary{
+ width:var(--psy-studio-action-width,100%)!important;
+}
+.library-page #catalog .method[data-psy-studio-image="custom"] .glyph{background:#f8faf7!important}
+.library-page #catalog .method[data-psy-readiness="red"] .psy-readiness-dot,
+.library-page #catalog .method[data-psy-readiness="yellow"] .psy-readiness-dot,
+.library-page #catalog .method[data-psy-readiness="green"] .psy-readiness-dot{flex:0 0 auto}
+
+/* Global owner launcher. */
+.psy-owner-studio-launch{
+ position:fixed;z-index:12450;right:18px;bottom:18px;
+ display:inline-flex;align-items:center;gap:8px;
+ border:1px solid #9fc2ab;border-radius:999px;background:#215f43;color:#fff;
+ padding:11px 16px;box-shadow:0 12px 32px #143b2c45;
+ font:800 13px/1.2 system-ui,sans-serif;cursor:pointer;
+}
+.psy-owner-studio-launch:hover{background:#174d35}
+.psy-owner-studio-launch:focus-visible{outline:3px solid #d5bd85;outline-offset:3px}
+.psy-owner-studio{
+ position:fixed;z-index:12460;top:14px;right:14px;bottom:14px;
+ width:min(430px,calc(100vw - 28px));box-sizing:border-box;
+ display:flex;flex-direction:column;overflow:hidden;
+ border:1px solid #aecbb6;border-radius:22px;background:#fbfdf8;color:#284a36;
+ box-shadow:0 24px 70px #102b2366;font:14px/1.45 system-ui,sans-serif;
+}
+.psy-owner-studio[hidden]{display:none!important}
+.psy-owner-studio-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 18px 13px;border-bottom:1px solid #dde7dd}
+.psy-owner-studio-head strong{display:block;font-size:19px;color:#234d35}
+.psy-owner-studio-head small{display:block;margin-top:3px;color:#718375;font-size:11px}
+.psy-owner-studio-close{flex:0 0 34px;width:34px;height:34px;border:1px solid #bfd1c1;border-radius:10px;background:#f2f7ef;color:#315b41;font-size:22px;cursor:pointer}
+.psy-owner-studio-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 10px;background:#eef4ec;border-bottom:1px solid #dfe8dd}
+.psy-owner-studio-tabs button{min-height:38px;border:0;border-radius:9px;background:transparent;color:#58725f;font:800 12px/1.2 system-ui;cursor:pointer}
+.psy-owner-studio-tabs button[aria-pressed="true"]{background:#fff;color:#245e3d;box-shadow:0 3px 12px #163a2417}
+.psy-owner-studio-body{overflow:auto;overscroll-behavior:contain;padding:16px 18px 24px}
+.psy-owner-studio-section{display:grid;gap:11px}
+.psy-owner-studio-section[hidden]{display:none!important}
+.psy-owner-studio h3{font-size:17px;margin:1px 0 0;color:#28513a}
+.psy-owner-studio h4{font-size:14px;margin:8px 0 0;color:#3f664d}
+.psy-owner-studio p{margin:0;color:#6b7e6f;font-size:12px}
+.psy-owner-studio label{display:grid;gap:6px;color:#385b44;font-weight:750;font-size:12px}
+.psy-owner-studio input,.psy-owner-studio select,.psy-owner-studio textarea{
+ box-sizing:border-box;width:100%;min-height:41px;border:1px solid #b8cdbb;border-radius:10px;
+ background:#fff;color:#294b36;padding:9px 10px;font:13px/1.45 system-ui,sans-serif;
+}
+.psy-owner-studio textarea{min-height:78px;resize:vertical}
+.psy-owner-studio input[type="range"]{padding:0;min-height:auto}
+.psy-owner-studio .psy-studio-range-row{display:grid;grid-template-columns:1fr 64px;gap:9px;align-items:center}
+.psy-owner-studio .psy-studio-range-row output{text-align:right;font-size:12px;font-weight:800;color:#356149}
+.psy-owner-studio .psy-studio-grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.psy-owner-studio .psy-studio-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.psy-owner-studio .psy-studio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.psy-owner-studio button.psy-studio-btn,.psy-owner-studio a.psy-studio-btn{
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:39px;
+ border:1px solid #bfd0c0;border-radius:10px;background:#f1f6ef;color:#315e42;
+ padding:9px 12px;text-decoration:none;font:800 12px/1.3 system-ui;cursor:pointer;
+}
+.psy-owner-studio button.psy-studio-primary{background:#2a724f;border-color:#2a724f;color:#fff}
+.psy-owner-studio button.psy-studio-danger{background:#fff5f2;border-color:#e4b8ad;color:#9b4435}
+.psy-owner-studio button:disabled{opacity:.55;cursor:not-allowed}
+.psy-owner-studio .psy-studio-status{min-height:18px;color:#34764e;font-size:12px}
+.psy-owner-studio .psy-studio-status.is-error{color:#a74437}
+.psy-owner-studio .psy-studio-divider{height:1px;background:#e1e9e0;margin:6px 0}
+.psy-owner-studio .psy-studio-scale{display:grid;gap:8px;border:1px solid #d6e2d6;border-radius:12px;background:#f8fbf6;padding:10px}
+.psy-owner-studio .psy-studio-scale-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.psy-owner-studio .psy-studio-scale-levels{display:grid;gap:7px}
+.psy-owner-studio .psy-studio-level{display:grid;grid-template-columns:55px 55px 86px minmax(0,1fr) 30px;gap:6px;align-items:center}
+.psy-owner-studio .psy-studio-level input,.psy-owner-studio .psy-studio-level select{min-height:35px;padding:6px}
+.psy-owner-studio .psy-studio-mini{width:30px;height:30px;border:1px solid #ccd9cd;border-radius:8px;background:#fff;color:#6f4a3f;cursor:pointer}
+.psy-owner-studio .psy-studio-preview{
+ display:grid;place-items:center;min-height:92px;border:1px dashed #c5d6c6;border-radius:12px;background:#f7faf6;overflow:hidden;
+}
+.psy-owner-studio .psy-studio-preview img{max-width:100%;max-height:150px;object-fit:contain}
+.psy-owner-studio .psy-studio-file-row{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:end}
+html.dark .psy-owner-studio{background:#1b3024;border-color:#55755e;color:#edf6ed}
+html.dark .psy-owner-studio-head strong,html.dark .psy-owner-studio h3,html.dark .psy-owner-studio h4,html.dark .psy-owner-studio label{color:#e1f0e2}
+html.dark .psy-owner-studio-head{border-color:#3e5b47}
+html.dark .psy-owner-studio-tabs{background:#14291d;border-color:#3c5844}
+html.dark .psy-owner-studio-tabs button[aria-pressed="true"]{background:#31543b;color:#eff8ef}
+html.dark .psy-owner-studio input,html.dark .psy-owner-studio select,html.dark .psy-owner-studio textarea{background:#12271b;color:#f0f7f0;border-color:#57785f}
+html.dark .psy-owner-studio .psy-studio-scale{background:#243e2e;border-color:#4f6b55}
+html.dark .psy-owner-studio p{color:#bfd2c1}
+html.dark .psy-owner-studio .psy-studio-btn{background:#2e4d37;border-color:#607d65;color:#edf6ed}
+html.dark .psy-owner-studio button.psy-studio-primary{background:#367f58}
+@media(max-width:650px){
+ .psy-owner-studio{top:6px;right:6px;bottom:6px;width:calc(100vw - 12px);border-radius:16px}
+ .psy-owner-studio-launch{right:12px;bottom:12px}
+ .psy-owner-studio .psy-studio-grid2,.psy-owner-studio .psy-studio-grid3{grid-template-columns:1fr}
+ .psy-owner-studio .psy-studio-level{grid-template-columns:1fr 1fr 1fr}
+ .psy-owner-studio .psy-studio-level input[type="text"]{grid-column:1 / -1}
+ .psy-owner-studio .psy-studio-file-row{grid-template-columns:1fr}
+}

@@ -86,7 +86,8 @@
     }
     const button=form.querySelector('button[type="submit"]');button.disabled=true;
     status.textContent="Публикуем...";
-    const path="phillips58/"+kind+"/"+Date.now().toString(36)+"-"+crypto.randomUUID().replace(/-/g,"").slice(0,14)+"."+ext;
+    const safeId=String(methodId).toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80)||"method";
+    const path="method-assets/"+safeId+"/"+kind+"/"+Date.now().toString(36)+"-"+crypto.randomUUID().replace(/-/g,"").slice(0,14)+"."+ext;
     try{
      const {error:up}=await client.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:mime});
      if(up)throw up;

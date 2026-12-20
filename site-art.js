@@ -51,6 +51,22 @@
    const name=card.querySelector("h3")?.textContent?.trim()||"";
    const icon=card.querySelector(".glyph");
    if(!icon)return;
+   const methodId=card.querySelector("[data-open]")?.dataset.open||"";
+   const method=(window.PSY_CATALOG||[]).find(m=>String(m.id)===String(methodId));
+   const studioImage=window.PSY_CONTENT_OVERRIDES?.methodImage?.(method)||{mode:"default",url:""};
+   const placeholder=()=>{
+    icon.replaceChildren();
+    icon.className="glyph psy-studio-placeholder";
+    const square=document.createElement("span");square.className="psy-studio-empty-square";square.setAttribute("aria-hidden","true");
+    icon.append(square);card.classList.add("psy-no-art");card.classList.remove("psy-has-art");
+    card.dataset.psyStudioImage="placeholder";
+   };
+   if(studioImage.mode==="custom"&&studioImage.url){
+    const img=document.createElement("img");img.className="method-art-personal";img.src=studioImage.url;img.alt="";
+    icon.replaceChildren(img);card.classList.add("psy-has-art");card.classList.remove("psy-no-art");
+    card.dataset.psyStudioImage="custom";return;
+   }
+   if(studioImage.mode==="placeholder"){placeholder();return;}
    // Новые миниатюры 61-100 создаются в каталоге до этого скрипта.
    // Не удаляем их и не подменяем старым атласом.
    if(icon.querySelector(".method-art-tile, .method-art-personal")){
@@ -58,11 +74,10 @@
     card.classList.remove("psy-no-art");
     return;
    }
-   const index=methodIndex.get(name);
+   const sourceName=method?.name||name;
+   const index=methodIndex.get(sourceName);
    if(index===undefined){
-    // Карточка без подтвержденного изображения остается без картинки.
-    icon.remove();
-    card.classList.add("psy-no-art");
+    placeholder();
     return;
    }
    icon.replaceChildren(sprite("method",index));

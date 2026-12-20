@@ -74,16 +74,34 @@
  }
  function overview(m,d,body){
   const grid=$(".psy-profile-indicators",body);if(!grid)return;
+  // Goal belongs above scales in every questionnaire-style portfolio.
+  const goal=$(".psy-profile-description",body);
+  if(goal&&goal.parentElement===grid.parentElement&&grid.compareDocumentPosition(goal)&Node.DOCUMENT_POSITION_FOLLOWING){
+   grid.parentElement.insertBefore(goal,grid);
+  }
   grid.classList.add("psy-indicator-list");
-  const defs=definitions(d),items=all(".psy-profile-indicator",grid);
+  const ownerDefs=window.PSY_CONTENT_OVERRIDES?.methodScales?.(m)||[];
+  const defs=ownerDefs.length?ownerDefs:definitions(d),items=all(".psy-profile-indicator",grid);
+  if(ownerDefs.length){
+   const names=ownerDefs.map(s=>s.name);
+   const existing=items.map(x=>$("span",x)?.textContent?.trim()||"");
+   if(names.length!==existing.length||names.some((name,i)=>name!==existing[i])){
+    grid.replaceChildren();
+    for(const scale of ownerDefs){
+     const item=el("div","psy-profile-indicator"),label=el("span",null,scale.name);
+     item.append(label);grid.append(item);
+    }
+   }
+  }
+  const scaleItems=all(".psy-profile-indicator",grid);
   if(!defs.length)return;
   const norm=s=>clean(s).toLowerCase().replace(/ё/g,"е").replace(/[^а-яa-z0-9]/g,"");
   const byOrder=["phillips58","scared41","snap26","phq4","mspss","williamsCapB50"].includes(d?.workflow);
   let added=0;
-  items.forEach((item,i)=>{
+  scaleItems.forEach((item,i)=>{
    const label=$("span",item);if(!label)return;
    const byName=defs.find(s=>norm(s.name)===norm(label.textContent));
-   const s=byName||((byOrder||defs.length===1)&&items.length===defs.length?defs[i]:null);
+   const s=byName||((byOrder||defs.length===1||ownerDefs.length)&&scaleItems.length===defs.length?defs[i]:null);
    if(!s||!Number.isInteger(s.min)||!Number.isInteger(s.max)||s.max<=s.min)return;
    item.classList.add("psy-demo-scale");
    item.append(makeScale(s,label.textContent));added++;
