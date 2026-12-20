@@ -1,31 +1,45 @@
 "use strict";
-/* Owner-only navigation affordance. Authoritative permission check remains in
-   Supabase Edge Function; merely hiding a link is never a security control. */
+/* Owner navigation and owner-only global studio. Authorization remains server/RLS
+   controlled; loading the panel is only a UI affordance. */
 (async function(){
  const link=document.getElementById("psyOwnerNav");
- if(!link)return;
- link.hidden=true;
+ if(link)link.hidden=true;
  const config=window.PSY_AUTH_CONFIG||{};
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(config.url||"")||
   !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey||"")||
   !window.supabase?.createClient)return;
+
+ function loadStudio(){
+  if(document.querySelector('script[data-psy-owner-studio]'))return;
+  if(!document.querySelector('link[data-psy-owner-studio]')){
+   const css=document.createElement("link");
+   css.rel="stylesheet";css.href="/site-owner-studio.css?v=20261220studio1";css.dataset.psyOwnerStudio="1";
+   document.head.append(css);
+  }
+  const script=document.createElement("script");
+  script.src="/site-owner-studio.js?v=20261220studio1";script.defer=true;script.dataset.psyOwnerStudio="1";
+  document.head.append(script);
+ }
+ function applyRole(user,role){
+  const confirmed=!!user?.email_confirmed_at;
+  if(link)link.hidden=!(confirmed&&["owner","shadow"].includes(role));
+  if(confirmed&&role==="owner")loadStudio();
+ }
  try{
-  // Reuse the identity client instead of starting a third concurrent auth
-  // client and another competing /user request on the same browser storage.
   const identity=window.PSY_IDENTITY;
   if(identity?.client&&identity.ready){
    await identity.ready;
-   if(identity.user?.email_confirmed_at&&["owner","shadow"].includes(identity.role))link.hidden=false;
+   applyRole(identity.user,identity.role);
    return;
   }
   const client=window.PSY_AUTH_CLIENT||(window.PSY_AUTH_CLIENT=window.supabase.createClient(config.url,config.publishableKey,{
    auth:{flowType:"pkce",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},
-  global:{fetch:config.apiFetch}
+   global:{fetch:config.apiFetch}
   }));
   const {data,error}=await client.auth.getUser();
   if(error||!data?.user||data.user.is_anonymous||!data.user.email_confirmed_at)return;
   const {data:permissions,error:readError}=await client.from("psy_account_roles")
    .select("role").eq("user_id",data.user.id).maybeSingle();
-  if(!readError&&["owner","shadow"].includes(permissions?.role))link.hidden=false;
- }catch(_){link.hidden=true}
+  if(!readError)applyRole(data.user,permissions?.role);
+ }catch(_){if(link)link.hidden=true}
 })();
