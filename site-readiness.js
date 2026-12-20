@@ -8,6 +8,8 @@
  const allowed=()=>privileged.has(window.PSY_IDENTITY?.role);
  function status(m){
   if(!m)return "red";
+  const studio=window.PSY_CONTENT_OVERRIDES?.methodStatus?.(m);
+  if(["red","yellow","green"].includes(studio))return studio;
   if(Object.hasOwn(overrides,m.id))return overrides[m.id];
   return window.PSY_FULL_METHODS?.[m.name]?"yellow":"red";
  }
