@@ -8,9 +8,9 @@
  let owner=null;
  async function ctx(){
   await identity?.ready;
-  await window.PSY_CLOUD.requireAssessmentAccount();
   const u=identity?.user,c=identity?.client;
   if(!u||u.is_anonymous||!c)throw Error("Войдите в личный аккаунт.");
+  await window.PSY_CLOUD.requireAssessmentAccount();
   owner=owner||u.id;
   const {data,error}=await c.auth.getUser();
   if(error||data?.user?.id!==owner||data.user.is_anonymous)throw Error("Не удалось подтвердить исходный аккаунт.");
