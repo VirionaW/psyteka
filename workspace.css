@@ -1,0 +1,66 @@
+.org-wrap [hidden],.org-dialog [hidden]{display:none!important}
+.org-wrap,.org-dialog{overflow-wrap:anywhere}
+.org-wrap :is(button,input,select,textarea,a,summary):focus-visible,.org-dialog :focus-visible{outline:3px solid #b47720;outline-offset:2px}
+.org-wrap :is(button,a,select,input,textarea),.org-dialog :is(button,a,select,input,textarea){max-width:100%}
+.org-dialog form{display:grid;gap:8px;min-width:0}
+#memberDialog,#pEditDialog,#pClassDialog{width:min(520px,94vw)}
+.org-dialog textarea,#pNames{font:inherit;resize:vertical}
+.org-dialog [role=alert]{color:#a34824;margin:0}
+#memberClasses label{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-block:8px}
+#memberClasses select{max-width:65%;flex:none}
+#pClassInfo:empty,#savedCount:empty{display:none}
+#pNote{white-space:pre-wrap;padding:12px;border-left:3px solid #78a88b;background:#78a88b15;margin:12px 0}
+#pMonitor .org-input{flex:1 1 155px}
+#pMonitor #monMethod{flex-grow:2}
+#pMonitor td:last-child{min-width:190px}
+#pMonitor td:first-child{min-width:135px}
+#pMonitor th{white-space:normal}
+#pMonitor .psy-workspace-table{overflow:auto;max-height:58vh}
+#pMonitor .psy-workspace-table th{position:sticky;top:0;background:#e6f3e9;color:#214e38}
+#pMonitor tr:nth-child(even){background:#78a88b0e}
+#pSearch,#pMethodSearch,#orgOwnAssessments{width:100%}
+.ws-check{display:block;margin-top:8px}
+#backTeam{margin-inline-start:auto}
+.org-btn:hover:not(:disabled){box-shadow:0 0 0 2px #78a88b65}
+.org-btn:disabled{cursor:default}
+.org-wrap .psy-saved-actions{flex-wrap:wrap}
+.org-wrap .psy-saved-entry{min-width:0}
+.psy-saved-actions button:not(.psy-saved-delete){background:transparent;color:inherit;border:1px solid #86b69b}
+#orgAudit summary{font-weight:650;cursor:pointer}
+#orgEvents{margin-top:12px}
+#orgAudit .org-item{font-size:14px}
+#orgWork .org-item-actions{min-width:0}
+#pPersonalContent .psy-pupil-list,#pMonitor{min-width:0}
+#pPersonalContent .psy-pupil-list{grid-template-columns:minmax(0,1fr)}
+#pPersonalContent #pList{grid-template-columns:repeat(2,minmax(0,1fr))}
+.org-wrap .psy-class-main{grid-column:2/-1}
+.org-wrap .psy-pupil-profile,.org-wrap .psy-workspace-results{grid-column:2/-1}
+.org-wrap .psy-pupil-layout{grid-template-columns:minmax(220px,.8fr) minmax(0,2.2fr)}
+.dark :is(.org-muted,.org-intro p,.org-item small,.org-wrap .psy-saved-info span,.org-wrap .psy-results-note){color:#c3d6c9}
+.dark :is(.org-header,.org-wrap) a:not(.org-btn,.site-btn){color:#c8ecd6}
+.dark .org-btn:not(.org-primary,[aria-pressed=true],[data-roster-sex]){background:#20382b;color:#e4f2e7}
+.dark .org-dialog [role=alert]{color:#ffcca7}
+.dark .org-dialog,.dark .org-wrap{color-scheme:dark}
+@media(max-width:850px){
+ .org-wrap .psy-pupil-layout{grid-template-columns:minmax(0,1fr)}
+ .org-wrap .psy-class-main,.org-wrap .psy-pupil-profile,.org-wrap .psy-workspace-results{grid-column:1}
+ #pPersonalContent #pClasses{display:flex;flex-wrap:wrap;max-height:175px}
+ .org-header{flex-wrap:wrap;gap:10px}
+ .org-header nav{gap:12px}
+ #backTeam{margin-inline-start:0}
+}
+@media(max-width:550px){
+ #pPersonalContent #pList{grid-template-columns:minmax(0,1fr)}
+ .org-wrap .org-card{padding:15px}
+ .org-wrap .psy-zone-toolbar>*{flex:1 1 130px}
+ .org-wrap .org-btn{padding:9px 11px;font-size:14px}
+ .org-wrap .org-row .org-input{flex-basis:100%}
+ .org-wrap .psy-saved-info{min-width:0;flex-basis:100%}
+}
+#zoneChoice:has([aria-expanded=true]) .psy-zone-card{min-height:0;padding:13px 20px}
+#zoneChoice:has([aria-expanded=true]) :is(small,.psy-zone-symbol){display:none}
+#zoneChoice:has([aria-expanded=true]) strong{font-size:17px}
+.org-wrap:has(#pPersonalZone[aria-expanded=true]) #zoneHint{display:none}
+#zoneChoice:has([aria-expanded=true]){grid-template-columns:repeat(2,minmax(0,1fr));margin:15px 0}
+.dark .org-notice{background:#1b3526;color:#e4f2e7}
+@media(max-width:550px){#pMonitor .org-input{flex:1 1 100%}}

@@ -17,7 +17,7 @@
  back.hidden=true;
  back.setAttribute("aria-label","Вернуться к чистому бланку обработки");
  const title=document.createElement("strong");
- title.textContent="Мои результаты";
+ title.textContent=window.PSY_CLOUD?.team?"Результаты класса":"Мои результаты";
  const sub=document.createElement("span");
  sub.className="psy-result-notebook-sub";
  const toggle=document.createElement("button");
@@ -146,12 +146,12 @@
    del.disabled=removing.has(item.id);
    del.addEventListener("click",async()=>{
     if(removing.has(item.id))return;
-    if(!confirm("Удалить сохраненное обследование «"+(item.title||"Без названия")+"»? Отмена удаления невозможна. Другие результаты и черновики не затрагиваются."))return;
+    if(!confirm("Переместить «"+(item.title||"Без названия")+"» в корзину рабочей зоны? Общие копии в папках организации останутся доступны."))return;
     const cloud=window.PSY_CLOUD;
     if(!cloud?.deleteAssessment){message.textContent="Удаление недоступно: войдите в профиль.";message.hidden=false;return;}
     removing.add(item.id);del.disabled=true;b.disabled=true;
     try{
-     await cloud.deleteAssessment(item.id);
+     await cloud.deleteAssessment(item.id,item.updated_at);
      window.PSY_PROCESSING_NOTEBOOK?.detachDeleted?.(item.id);
      records=records.filter(x=>x.id!==item.id);
      render();

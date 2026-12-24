@@ -1,9 +1,14 @@
 "use strict";
 (function(){
  const identity=window.PSY_IDENTITY;
+ const {team,teamClass}=window.PSY_CLOUD;
+ const table=kind=>team?"psy_team_"+kind:kind==="pupils"?"psy_pupils":"psy_pupil_classes";
+ const target=uid=>team?{organization_id:team}:{user_id:uid};
+ const scoped=(q,uid)=>q.eq(team?"organization_id":"user_id",team||uid);
  let owner=null;
  async function ctx(){
   await identity?.ready;
+  await window.PSY_CLOUD.requireAssessmentAccount();
   const u=identity?.user,c=identity?.client;
   if(!u||u.is_anonymous||!c)throw Error("Войдите в личный аккаунт.");
   owner=owner||u.id;
@@ -12,36 +17,61 @@
   return {c,uid:owner};
  }
  async function checked(q){const {data,error}=await q;if(error)throw error;return data;}
- async function list(t,fields){
+ async function list(kind,fields){
   const {c,uid}=await ctx(),out=[];
   for(let n=0;;n+=500){
-   const part=await checked(c.from(t).select(fields).eq("user_id",uid).order("name").order("id").range(n,n+499));
+   let q=scoped(c.from(table(kind)).select(fields),uid);
+   if(team&&teamClass)q=q.eq(kind==="classes"?"id":"class_id",teamClass);
+   const part=await checked(q.order("name").order("id").range(n,n+499));
    out.push(...part);if(part.length<500)return out;
   }
  }
- const classes=()=>list("psy_pupil_classes","id,name,grade");
- const pupils=()=>list("psy_pupils","id,class_id,name,archived,sex");
- async function addClass(name,grade){
-  const {c,uid}=await ctx();return checked(c.from("psy_pupil_classes").insert({user_id:uid,name,grade:grade||null}).select("id").single());
+ async function membership(){
+  if(!team)return {owner:true,rights:new Map()};
+  const {c,uid}=await ctx();
+  const [org,access]=await Promise.all([
+   checked(c.from("psy_organizations").select("name,owner_id").eq("id",team).single()),
+   checked(c.from("psy_team_access").select("class_id,can_edit").eq("organization_id",team).eq("user_id",uid))
+  ]);
+  return {owner:org.owner_id===uid,name:org.name,rights:new Map(access.map(a=>[a.class_id,a.can_edit]))};
+ }
+ const classes=()=>list("classes","id,name,grade,school_year,archived,revision");
+ const pupils=()=>list("pupils","id,class_id,name,archived,sex,birth_date,revision");
+ async function notes(id){
+  const {c,uid}=await ctx();
+  return checked(scoped(c.from(table("pupils")).select("notes,revision"),uid).eq("id",id).single());
+ }
+ async function addClass(name,grade,school_year){
+  const {c,uid}=await ctx();return checked(c.from(table("classes")).insert({...target(uid),name,grade:grade||null,school_year}).select("id").single());
  }
  async function addPupils(names,classId,sexes=[]){
-  const {c,uid}=await ctx();return checked(c.from("psy_pupils").insert(names.map((name,i)=>({user_id:uid,name,class_id:classId||null,sex:sexes[i]||null}))).select("id"));
+  const {c,uid}=await ctx();return checked(c.from(table("pupils")).insert(names.map((name,i)=>({...target(uid),name,class_id:classId||null,sex:sexes[i]||null}))).select("id"));
  }
- async function edit(id,changes){
-  const {c,uid}=await ctx();return checked(c.from("psy_pupils").update(changes).eq("user_id",uid).eq("id",id).select("id").single());
+ async function edit(id,changes,revision,kind="pupils"){
+  const {c,uid}=await ctx();
+  const row=await checked(scoped(c.from(table(kind)).update(changes),uid).eq("id",id).eq("revision",revision).select("id").maybeSingle());
+  if(!row)throw Error("Данные изменились или доступ отозван. Обновите страницу.");
+  return row;
  }
  async function selection({pupilId,classId}){
   if(!pupilId&&!classId)throw Error("Выберите ребенка или класс.");
-  const {c,uid}=await ctx();let q=c.from("psy_pupils").select("id,name,class_id,sex").eq("user_id",uid).eq("archived",false);
+  const {c,uid}=await ctx();
+  let q=scoped(c.from(table("pupils")).select("id,name,class_id,sex"),uid).eq("archived",false);
+  if(team)q=q.eq("class_id",teamClass);
   q=pupilId?q.eq("id",pupilId):q.eq("class_id",classId);
   const items=await checked(q.order("name").order("id").limit(301));
   if(!items.length||items.length>300)throw Error("В списке должно быть от 1 до 300 активных детей.");
   const grades=new Map((await classes()).map(x=>[x.id,x.grade]));
   return items.map(x=>({pupilId:x.id,pupilNameAtSelection:x.name,name:x.name,answers:[],...(x.sex?{sex:x.sex}:{}),...(grades.get(x.class_id)?{schoolGrade:grades.get(x.class_id)}:{})}));
  }
- async function history(id){
+ async function history(ids){
+  if(!Array.isArray(ids))ids=[ids];
+  if(!ids.length)return [];
   const {c}=await ctx(),out=[];
-  for(let n=0;;n+=500){const part=await checked(c.rpc("psy_pupil_history",{p_pupil_id:id}).range(n,n+499));out.push(...part);if(part.length<500)return out;}
+  for(let n=0;;n+=500){
+   const part=await checked(c.rpc("psy_workspace_history",{person_ids:ids,team_id:team}).range(n,n+499));
+   out.push(...part);if(part.length<500)return out;
+  }
  }
  async function workspaces(id){
   const {c,uid}=await ctx(),out=[];
@@ -63,17 +93,10 @@
  async function scopeHistory({pupilId,classId}){
   const persons=(await pupils()).filter(p=>pupilId?p.id===pupilId:classId&&p.class_id===classId);
   if(pupilId&&!persons.length)throw Error("Профиль не найден.");
-  const found=new Map();
-  for(let i=0;i<persons.length;i+=6){
-   const part=await Promise.all(persons.slice(i,i+6).map(p=>history(p.id)));
-   part.flat().forEach(x=>found.set(x.id,x));
-  }
-  return {persons,items:[...found.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))};
+  const items=await history(persons.map(p=>p.id));
+  return {persons,items:team&&classId?items.filter(a=>a.class_id===classId):items};
  }
- async function assessment(id){
-  const {c,uid}=await ctx();
-  return checked(c.from("psy_saved_assessments").select("id,title,method_name,created_at,updated_at,snapshot").eq("user_id",uid).eq("id",id).single());
- }
+ const assessment=id=>window.PSY_CLOUD.getAssessment(id);
  // Link only unique, exact roster matches; never replace answers or infer identities.
  async function linkSnapshot(snapshot,classId,pupilId=null){
   const people=(await pupils()).filter(p=>pupilId?p.id===pupilId:classId&&p.class_id===classId);
@@ -95,6 +118,7 @@
   return {snapshot:copy,count:linked.size};
  }
  async function attachAssessment(id,classId,pupilId=null){
+  if(team)throw Error("Личные сохранения связываются только в личной зоне.");
   const before=await assessment(id),linked=await linkSnapshot(before.snapshot,classId,pupilId);
   if(!confirm("Связать сохранение с профилями: "+linked.count+"? Ответы и расчет останутся прежними."))return false;
   const {c,uid}=await ctx();
@@ -102,5 +126,5 @@
   if(!updated)throw Error("Сохранение изменилось в другой вкладке. Откройте его заново.");
   return true;
  }
- window.PSY_PUPILS=Object.freeze({classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace,scopeHistory,assessment,linkSnapshot,attachAssessment});
+ window.PSY_PUPILS=Object.freeze({membership,notes,classes,pupils,addClass,addPupils,edit,selection,history,workspaces,createWorkspace,scopeHistory,assessment,linkSnapshot,attachAssessment});
 })();

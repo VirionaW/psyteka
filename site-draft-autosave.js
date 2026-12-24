@@ -12,6 +12,7 @@
  const state=()=>window.PSY_PROCESSING_NOTEBOOK?.getState?.();
  const isEditable=()=>{const s=state();return s?.visible&&["score","processing"].includes(s.tab);};
  function status(message,failed){
+  if(window.PSY_CLOUD?.team)message=message.replace(/в профиле/g,"в классе организации").replace(/в профиль/g,"в классе организации").replace(/из профиля/g,"из класса организации");
   if(modal.hidden)return;
   let n=modal.querySelector("#psyDraftStatus");
   if(!n){n=document.createElement("small");n.id="psyDraftStatus";n.setAttribute("role","status");

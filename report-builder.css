@@ -44,3 +44,10 @@ button{cursor:pointer}
 @media(max-width:900px){.rb-layout{width:calc(100% - 24px);display:block;padding:22px 0 65px}.rb-title,.rb-panel{margin-bottom:15px}.rb-header{padding:12px}.rb-preview{padding:15px}}
 @media print{.rb-header,.rb-title,.rb-sidebar,.rb-noprint,.rb-editor> :not(.rb-preview){display:none!important}.rb-layout{display:block;padding:0;margin:0}.rb-panel{border:0;box-shadow:none;padding:0}.rb-preview{border:0;box-shadow:none;padding:0}.rb-preview tr{break-inside:avoid}@page{size:A4 landscape;margin:13mm}}
 html.dark body{background:#15271e;color:#e5eee5}html.dark .rb-header,html.dark .rb-panel,html.dark .rb-source,html.dark .rb-table,html.dark .rb-table input,html.dark .rb-input{background:#233a2d;color:#e5eee5}html.dark .rb-preview{background:#fff;color:#222}html.dark .rb-table th{background:#335640}html.dark .rb-btn:not(.rb-btn-primary){background:#244733;color:#e5eee5}html.dark .rb-status{background:#34523c;color:#e5eee5}
+
+.rb-layout [hidden]{display:none!important}
+.rb-editor{grid-template-columns:minmax(0,1fr)}
+.rb-editor>*{min-width:0;overflow-wrap:anywhere}
+.rb-col-switch{min-width:0;max-width:100%}
+.rb-col-switch input{min-width:0;max-width:100%}
+.rb-header{flex-wrap:wrap}

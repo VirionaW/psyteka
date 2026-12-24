@@ -111,7 +111,10 @@
   $("rbSources").textContent="Загрузка…";
   try{
    if(scoped){
-    const result=await window.PSY_PUPILS.scopeHistory(personScope?{pupilId:personScope}:{classId:classScope});allowedPeople=new Set(result.persons.map(p=>p.id));list=result.items.filter(x=>!scopeMethod||x.method_name===scopeMethod);
+    const result=await window.PSY_PUPILS.scopeHistory(personScope?{pupilId:personScope}:{classId:classScope});allowedPeople=new Set(result.persons.map(p=>p.id));list=result.items.filter(x=>{
+     const d=new Date(x.created_at),year=d.getFullYear()-Number(d.getMonth()<8);
+     return (!scopeMethod||x.method_name===scopeMethod)&&(!params.has("year")||String(year)===params.get("year"));
+    });
    }else list=await cloud.listAssessments();
    $("rbSources").replaceChildren();
    if(!list.length)$("rbSources").textContent="Сохранений пока нет. Создайте их в библиотеке.";
@@ -278,7 +281,13 @@
   $("rbTitle").oninput=()=>{dirty=true;previewLater()};
   $("rbDownload").onclick=()=>{try{download(docx(),cleanName($("rbTitle").value)+".docx");notify("Word-файл подготовлен к скачиванию.")}catch(e){notify("Не удалось создать Word: "+e.message,true)}};
   $("rbPrint").onclick=()=>{preview();window.print()};
-  $("rbSaveDraft").onclick=saveDraft;
+  if(scoped)document.querySelector(".rb-intro").textContent="Выберите обследования для общей таблицы. Участники связаны по профилям.";
+  if(cloud?.team){
+   document.querySelector(".rb-sidebar .rb-note").textContent="Отчет по классу можно скачать или распечатать. Изменения в этом редакторе не сохраняются в личных черновиках.";
+   const picker=$("rbSavedDrafts");
+   picker.previousElementSibling.hidden=true;picker.hidden=true;picker.nextElementSibling.hidden=true;
+   $("rbSaveDraft").hidden=true;
+  }else $("rbSaveDraft").onclick=saveDraft;
   $("rbSaveTeam").hidden=!orgId;
   $("rbSaveTeam").onclick=saveForTeam;
   $("rbOpenDraft").onclick=openDraft;$("rbDeleteDraft").onclick=deleteDraft;
@@ -287,7 +296,7 @@
    user=identity?.user&&!identity.user.is_anonymous?identity.user:null;
    await cloud?.ready;
    if(!user){notify("Для работы с сохраненными обследованиями войдите в личный аккаунт.",true);$("rbSources").innerHTML='<a href="/?entry=1">Войти в аккаунт</a>';return}
-   await Promise.all([loadList(),loadDrafts()]);await openTeamDocument();if(scoped&&list.length)await getSources();
+   await Promise.all([loadList(),cloud.team?null:loadDrafts()]);await openTeamDocument();if(scoped&&list.length)await getSources();
    if(new URLSearchParams(location.search).get("assessment")){$("rbSources").querySelectorAll("input[data-source]").forEach(x=>{if(x.value===new URLSearchParams(location.search).get("assessment"))x.checked=true})}
   }).catch(e=>notify("Ошибка авторизации: "+e.message,true));
  }

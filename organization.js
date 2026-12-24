@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),identity=window.PSY_IDENTITY,cloud=window.PSY_CLOUD;
  let client=null,user=null,org=null,memberRole="member";
  let folders=[],selectedFolder="all",sharedItems=[],teamDocuments=[];
- const status=(s,error=false)=>{$("orgStatus").textContent=s;$("orgStatus").dataset.error=String(error)};
+ const status=(s,error=false)=>{$("orgStatus").hidden=!s;$("orgStatus").textContent=s;$("orgStatus").dataset.error=String(error)};
  function item(title,desc,buttons=[]){
   const el=document.createElement("div");el.className="org-item";const main=document.createElement("div"),strong=document.createElement("strong"),small=document.createElement("small");
   strong.textContent=title;small.textContent=desc;main.append(strong,small);el.append(main);
@@ -12,40 +12,133 @@
  }
  function btn(label,onClick){const b=document.createElement("button");b.className="org-btn";b.type="button";b.textContent=label;b.onclick=onClick;return b}
  async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw error;return data}
- async function findOrg(){
+ let staff=[],editing=null;
+ async function checked(request){const {data,error}=await request;if(error)throw error;return data;}
+ const link=id=>"/organization?"+new URLSearchParams({organization:id});
+ async function findOrg(preferred=null){
   const {data,error}=await client.from("psy_organization_members").select("organization_id,member_role").eq("user_id",user.id).limit(20);
   if(error)throw error;
   if(!data?.length){org=null;$("orgSetup").hidden=false;$("orgWork").hidden=true;
    const token=new URLSearchParams(location.search).get("invite");
    if(token)$("orgInviteCode").value=token;
    status("Можно создать организацию или присоединиться по приглашению.");return}
-  const choice=data[0];memberRole=choice.member_role;
+  const params=new URLSearchParams(location.search);
+  const target=preferred||params.get("organization");
+  const choice=data.find(m=>m.organization_id===target)||data[0];
+  memberRole=choice.member_role;
+  const orgs=await checked(client.from("psy_organizations").select("id,name").in("id",data.map(m=>m.organization_id)));
+  $("orgSelect").replaceChildren(...orgs.map(o=>new Option(o.name,o.id)));
+  $("orgSelect").value=choice.organization_id;$("orgSelect").hidden=orgs.length<2;
+  $("orgSelect").onchange=()=>location.assign(link($("orgSelect").value));
+  $("orgSetup").firstElementChild.hidden=data.some(m=>m.member_role==="owner");
+  $("orgAdd").onclick=()=>{
+   $("orgSetup").hidden=!$("orgSetup").hidden;
+   $("orgAdd").setAttribute("aria-expanded",String(!$("orgSetup").hidden));
+   if(!$("orgSetup").hidden)$("orgSetup").scrollIntoView({block:"start"});
+  };
   const result=await client.from("psy_organizations").select("id,name,owner_id").eq("id",choice.organization_id).single();
   if(result.error)throw result.error;
   org=result.data;$("orgSetup").hidden=true;$("orgWork").hidden=false;
+  $("orgRoster").href="/pupils?"+new URLSearchParams({team:org.id});
+  $("orgMetrics").href=$("orgRoster").href+"#summary";
+  $("orgAudit").hidden=memberRole!=="owner";
+  if(params.get("invite")){
+   $("orgSetup").hidden=false;$("orgInviteCode").value=params.get("invite");$("orgAdd").setAttribute("aria-expanded","true");
+  }
   $("orgName").textContent=org.name;$("orgRole").textContent=memberRole==="owner"?"Руководитель":"Сотрудник";
   $("orgInvitePanel").hidden=memberRole!=="owner";$("orgLeave").hidden=memberRole==="owner";
   $("orgCombine").href="/report-builder?organization="+encodeURIComponent(org.id);
   $("orgNewDoc").href=$("orgCombine").href;
-  status("Кабинет организации открыт. Личные обследования не передаются автоматически.");
+  status("");
   await loadFolders();
   await Promise.all([loadMembers(),loadOwn(),loadShares(),loadDocs()]);
  }
  async function loadMembers(){
   const list=$("orgMembers");
-  const {data,error}=await client.from("psy_organization_members").select("organization_id,user_id,member_role,joined_at").eq("organization_id",org.id).order("joined_at");
-  if(error)throw error;list.replaceChildren();
+  const {data,error}=await client.from("psy_organization_members").select("organization_id,user_id,member_role,joined_at,display_name,position_title").eq("organization_id",org.id).order("joined_at");
+  if(error)throw error;list.replaceChildren();staff=data;
   $("orgPlaceCount").textContent=(data?.length||0)+" из 3 мест занято";
   (data||[]).forEach(m=>{
    const self=m.user_id===user.id;
    const actions=[];
+   if(memberRole==="owner")actions.push(btn(self?"Изменить профиль":"Профиль и доступ",()=>void openAccess(m)));
    if(memberRole==="owner"&&m.member_role!=="owner")actions.push(btn("Исключить",async()=>{
     if(!confirm("Удалить доступ сотрудника к общим результатам и документам?"))return;
     try{const {error}=await client.from("psy_organization_members").delete().eq("organization_id",org.id).eq("user_id",m.user_id);if(error)throw error;await loadMembers();status("Доступ сотрудника отозван.")}catch(e){status(e.message,true)}
    }));
-   list.append(item(m.member_role==="owner"?"Руководитель":self?"Вы":"Сотрудник "+m.user_id.slice(0,8), "Присоединился: "+new Date(m.joined_at).toLocaleDateString("ru-RU"),actions));
+   list.append(item(memberName(m)+(self?" · Вы":""), [m.member_role==="owner"?"Руководитель":"Сотрудник",m.position_title,new Date(m.joined_at).toLocaleDateString("ru-RU")].filter(Boolean).join(" · "),actions));
   });
  }
+ function memberName(m){return m.display_name||"Участник "+m.user_id.slice(0,8);}
+ async function openAccess(m){
+  editing=m;$("memberName").value=m.display_name;$("memberPosition").value=m.position_title;
+  const box=$("memberClasses"),msg=$("memberMsg");
+  box.replaceChildren();msg.textContent="";$("memberDialog").showModal();
+  if(m.member_role==="owner"){msg.textContent="Руководителю доступны все классы.";return;}
+  try{
+   const [classes,assignments]=await Promise.all([
+    checked(client.from("psy_team_classes").select("id,name,archived,school_year").eq("organization_id",org.id).order("name")),
+    checked(client.from("psy_team_access").select("class_id,can_edit").eq("organization_id",org.id).eq("user_id",m.user_id))
+   ]);
+   if(m!==editing||!$("memberDialog").open)return;
+   const h=document.createElement("h3");h.textContent="Доступ к классам";box.append(h);
+   msg.textContent=classes.length?"Изменения доступа применяются сразу.":"Сначала добавьте классы в разделе «Классы и дети».";
+   for(const c of classes){
+    const row=document.createElement("label"),select=document.createElement("select");
+    row.textContent=c.name+(c.school_year?" · "+c.school_year:"")+(c.archived?" · архив":"");
+    select.className="org-input";
+    select.add(new Option("Нет доступа","none"));select.add(new Option("Просмотр","read"));select.add(new Option("Редактирование","write"));
+    const old=assignments.find(a=>a.class_id===c.id);
+    let previous=select.value=old?(old.can_edit?"write":"read"):"none";
+    row.append(select);box.append(row);
+    select.onchange=async()=>{
+     const mode=select.value;
+     if(!confirm("Изменить доступ сотрудника «"+memberName(m)+"» к классу «"+c.name+"»? "+select.selectedOptions[0].textContent+".")){select.value=previous;return;}
+     select.disabled=true;
+     try{
+      await cloud.requireAssessmentAccount();
+      const table=client.from("psy_team_access"),ids={organization_id:org.id,class_id:c.id,user_id:m.user_id};
+      const request=previous==="none"?table.insert({...ids,can_edit:mode==="write"}):
+       (mode==="none"?table.delete():table.update({can_edit:mode==="write"})).match(ids).eq("can_edit",previous==="write");
+      await checked(request.select("class_id").single());
+      previous=mode;msg.textContent="Доступ обновлен.";
+     }catch(e){select.value=previous;msg.textContent="Не удалось изменить доступ. Откройте настройки заново.";}
+     finally{select.disabled=false;}
+    };
+   }
+  }catch(e){msg.textContent="Не удалось загрузить список классов. "+e.message;}
+ }
+ $("memberClose").onclick=()=>$("memberDialog").close();
+ $("memberForm").onsubmit=async e=>{
+  e.preventDefault();
+  const labels={display_name:$("memberName").value.trim(),position_title:$("memberPosition").value.trim()};
+  const m=editing;
+  try{
+   await cloud.requireAssessmentAccount();
+   await checked(client.from("psy_organization_members").update(labels).eq("organization_id",org.id).eq("user_id",m.user_id)
+    .eq("display_name",m.display_name).eq("position_title",m.position_title).select("user_id").single());
+   Object.assign(m,labels);await loadMembers();$("memberMsg").textContent="Профиль сохранен.";
+  }catch(e){$("memberMsg").textContent="Не удалось сохранить профиль. Обновите список.";}
+ };
+ $("orgAudit").ontoggle=async()=>{
+  if(!$("orgAudit").open||memberRole!=="owner")return;
+  const host=$("orgEvents");host.textContent="Загружаем историю…";
+  try{
+   const [events,classes]=await Promise.all([
+    checked(client.from("psy_team_events").select("actor,happened_at,class_id,subject,action").eq("organization_id",org.id).order("id",{ascending:false}).limit(100)),
+    checked(client.from("psy_team_classes").select("id,name").eq("organization_id",org.id))
+   ]);
+   const types={psy_team_classes:"Класс",psy_team_access:"Доступ",psy_team_pupils:"Профиль ребенка",psy_team_results:"Обследование",psy_organization_members:"Сотрудник"};
+   const actions={UPDATE:"изменение",INSERT:"добавление",DELETE:"удаление",RESTORE:"восстановление",TRASH:"в корзину"};
+   host.replaceChildren();
+   for(const event of events){
+    const m=staff.find(x=>x.user_id===event.actor),c=classes.find(x=>x.id===event.class_id);
+    host.append(item([types[event.subject],c?.name,actions[event.action]].filter(Boolean).join(" · "),
+     (m?memberName(m):"Бывший сотрудник")+" · "+new Date(event.happened_at).toLocaleString("ru-RU")));
+   }
+   if(!events.length)host.textContent="Событий пока нет.";
+  }catch(e){host.textContent="Не удалось загрузить историю.";}
+ };
  async function loadOwn(){
   const select=$("orgOwnAssessments");select.replaceChildren(new Option("Выберите сохранение",""));
   try{const data=await cloud.listAssessments();data.forEach(x=>select.add(new Option(x.title+" · "+x.method_name,x.id)))}catch(e){status("Не удалось загрузить личные сохранения: "+e.message,true)}
@@ -215,10 +308,10 @@
   $("orgAddFolder").onclick=()=>openFolderDialog();
   $("orgFolderCancel").onclick=()=>$("orgFolderDialog").close();
   $("orgFolderForm").onsubmit=saveFolder;
-  $("orgCreateForm").onsubmit=async e=>{e.preventDefault();try{const name=$("orgCreateName").value.trim();await rpc("psy_create_organization",{_name:name});await findOrg()}catch(err){status("Не удалось создать кабинет: "+err.message,true)}};
+  $("orgCreateForm").onsubmit=async e=>{e.preventDefault();try{const name=$("orgCreateName").value.trim();const id=await rpc("psy_create_organization",{_name:name});location.assign(link(id))}catch(err){status("Не удалось создать кабинет: "+err.message,true)}};
   $("orgJoinForm").onsubmit=async e=>{e.preventDefault();try{
    const code=$("orgInviteCode").value.trim();if(!/^[a-f0-9-]{36}$/i.test(code))throw Error("Проверьте код приглашения");
-   await rpc("psy_join_organization",{_code:code});history.replaceState(null,"","/organization");await findOrg();
+   const id=await rpc("psy_join_organization",{_code:code});location.replace(link(id));
   }catch(err){status("Не удалось присоединиться: "+err.message,true)}};
   $("orgMakeInvite").onclick=async()=>{if(!org)return;try{
    const code=await rpc("psy_create_organization_invite",{_org:org.id});
@@ -230,7 +323,7 @@
    if(!confirm("Передать выбранный результат коллегам организации? Коллеги смогут прочитать сохраненные данные этого обследования."))return;
    try{await rpc("psy_share_organization_assessment",{_org:org.id,_assessment:id});await loadShares();status("Результат добавлен в общий кабинет.")}catch(e){status(e.message,true)}};
   $("orgLeave").onclick=async()=>{if(!confirm("Покинуть организацию? Общие данные больше не будут вам доступны."))return;
-   try{const {error}=await client.from("psy_organization_members").delete().eq("organization_id",org.id).eq("user_id",user.id);if(error)throw error;await findOrg()}catch(e){status(e.message,true)}};
+   try{const {error}=await client.from("psy_organization_members").delete().eq("organization_id",org.id).eq("user_id",user.id);if(error)throw error;location.replace("/organization")}catch(e){status(e.message,true)}};
   $("orgPreviewClose").onclick=()=>$("orgPreview").close();
   try{
    await identity?.ready;user=identity?.user&&!identity.user.is_anonymous?identity.user:null;

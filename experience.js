@@ -112,6 +112,12 @@ async function saveCurrentAssessment(){
  name.value=activeSavedAssessmentTitle||((calcMode==="class"?"Класс – ":"Участник – ")+methodNow.name);
  cancel.type="button";cancel.textContent="Отмена";submit.type="submit";submit.textContent=stableId?"Сохранить изменения":"Сохранить в профиль";submit.className="btn primary";
  actions.className="psy-save-assessment-actions";label.append(name);actions.append(cancel,submit);
+ if(cloud.team){
+  h.textContent="Сохранить в классе организации";
+  description.textContent="Результат будет доступен руководителю и сотрудникам, которым назначен этот класс.";
+  submit.textContent=stableId?"Сохранить изменения":"Сохранить в классе";
+  classLabel.hidden=true;
+ }
  form.append(h,description,label,classLabel,actions);dialog.append(form);document.body.append(dialog);
  const close=()=>{if(dialog.open)dialog.close();dialog.remove();assessmentSaveDialogOpen=false};
  cancel.onclick=close;
@@ -189,7 +195,7 @@ async function saveCurrentAssessment(){
  };
  dialog.addEventListener("close",()=>{assessmentSaveDialogOpen=false;dialog.remove()},{once:true});
  dialog.showModal();name.focus();name.select();
- if(window.PSY_PUPILS){classSelect.disabled=true;Promise.all([window.PSY_PUPILS.classes(),window.PSY_PUPILS.pupils()]).then(([classes,people])=>{if(!dialog.open)return;classes.forEach(c=>classSelect.add(new Option(c.name,c.id)));const ids=new Set(rows.filter(r=>r.pupilId).map(r=>people.find(p=>p.id===r.pupilId)?.class_id).filter(Boolean));if(ids.size===1)classSelect.value=[...ids][0];}).catch(()=>{if(dialog.open)description.textContent="Списки классов не загрузились. Можно сохранить без новой привязки.";}).finally(()=>{classSelect.disabled=false;});}
+ if(!cloud.team&&window.PSY_PUPILS){classSelect.disabled=true;Promise.all([window.PSY_PUPILS.classes(),window.PSY_PUPILS.pupils()]).then(([classes,people])=>{if(!dialog.open)return;classes.forEach(c=>classSelect.add(new Option(c.name,c.id)));const ids=new Set(rows.filter(r=>r.pupilId).map(r=>people.find(p=>p.id===r.pupilId)?.class_id).filter(Boolean));if(ids.size===1)classSelect.value=[...ids][0];}).catch(()=>{if(dialog.open)description.textContent="Списки классов не загрузились. Можно сохранить без новой привязки.";}).finally(()=>{classSelect.disabled=false;});}
 }
 
 const categoryIcons={

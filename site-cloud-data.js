@@ -125,7 +125,7 @@
   let scoreArchive=null;
   if(snapshot.scoreArchive&&typeof snapshot.scoreArchive==="object"){
    const raw=JSON.stringify(snapshot.scoreArchive);
-   if(raw.length<=100000)scoreArchive=JSON.parse(raw);
+   scoreArchive=JSON.parse(raw);
   }
   /* Preserve separate class rosters for each sociometry questionnaire. */
   let sociometryVariants=null;
@@ -154,46 +154,75 @@
   return {calcMode:snapshot.calcMode,rows,rowIndex:Math.min(rows.length-1,Math.max(0,Number(snapshot.rowIndex)||0)),
    ...(scoreArchive?{scoreArchive}:{}),...(sociometryVariants?{sociometryVariants}:{})};
  }
+ // Scope is fixed at page load, even if the library changes the visible URL.
+ const params=new URLSearchParams(location.search);
+ const team=params.has("team")?params.get("team")||"invalid":null;
+ const teamClass=params.get("teamClass")||null;
+ const revisions=new Map();
+ function records(){return client.from(team?"psy_team_results":"psy_saved_assessments")}
+ function scope(q){
+  if(!team)return q.eq("user_id",user.id);
+  q=q.eq("organization_id",team);
+  return teamClass?q.eq("class_id",teamClass):q;
+ }
+ function teamTarget(){
+  if(!teamClass)throw Error("Откройте методику из класса организации.");
+  return {organization_id:team,class_id:teamClass};
+ }
+ async function checked(q){
+  const {data,error}=await q;if(error)throw error;
+  if(!data)throw Error("Запись изменилась или доступ отозван. Обновите список.");
+  return data;
+ }
  async function saveAssessment({id=null,title,methodName,snapshot}){
   await requireAssessmentAccount();
   title=String(title||"").trim().slice(0,120);methodName=String(methodName||"").trim().slice(0,220);
   if(!title||!methodName)throw Error("Укажите название обследования");
-  const checked=validSnapshot(snapshot);
-  // Postgres checks the UTF-8 byte length of jsonb, not JavaScript character count.
-  // Leave a margin for jsonb's normalized serialization. Never truncate a pupil's answers.
-  const bytes=new TextEncoder().encode(JSON.stringify(checked)).length;
-  if(bytes>920000)throw Error("Превышен размер облачного сохранения. Разделите обследование на несколько групп и повторите попытку.");
-  const payload={user_id:user.id,title,method_name:methodName,snapshot:checked,updated_at:new Date().toISOString()};
+  const safe=validSnapshot(snapshot);
+  const bytes=new TextEncoder().encode(JSON.stringify(safe)).length;
+  if(bytes>920000)throw Error("Превышен размер сохранения. Разделите обследование на группы.");
+  if(team){
+   const target=teamTarget();
+   const payload={title,snapshot:safe};
+   const rev=revisions.get(id);
+   const request=rev?scope(records().update(payload)).eq("id",id).eq("method_name",methodName).eq("revision",rev).is("trashed_at",null)
+    :records().insert({...target,...payload,method_name:methodName,...(id?{id}:{})});
+   const data=await checked(request.select("id,title,revision").maybeSingle());
+   revisions.set(data.id,data.revision);return data;
+  }
+  const payload={user_id:user.id,title,method_name:methodName,snapshot:safe,updated_at:new Date().toISOString()};
   if(id)payload.id=id;
-  const {data,error}=await client.from("psy_saved_assessments")
-   .upsert(payload,{onConflict:"id"}).select("id,title").single();
-  if(error)throw error;
-  return data;
+  return checked(records().upsert(payload,{onConflict:"id"}).select("id,title").single());
  }
- async function listAssessments(options){
+ async function listAssessments(options={}){
   await requireAssessmentAccount();
-  const methodName=typeof options?.methodName==="string"?options.methodName.trim().slice(0,220):"";
-  let q=client.from("psy_saved_assessments")
-   .select(methodName?"id,title,method_name,updated_at,created_at,snapshot":"id,title,method_name,updated_at,created_at")
-   .eq("user_id",user.id);
-  if(methodName)q=q.eq("method_name",methodName);
-  const {data,error}=await q.order("updated_at",{ascending:false}).limit(methodName?150:150);
-  if(error)throw error;
-  // Notebook needs the mode only. Never put pupils' answers in the list.
-  return methodName?(data||[]).map(x=>({id:x.id,title:x.title,method_name:x.method_name,
-   updated_at:x.updated_at,created_at:x.created_at,calcMode:x.snapshot?.calcMode==="class"?"class":"one"})):data||[];
+  const method=options?.methodName?.trim().slice(0,220);
+  const fields="id,title,method_name,updated_at,created_at,trashed_at"+(team?",class_id,revision":"")+(method?",mode:snapshot->>calcMode":"");
+  const out=[];
+  for(let n=0;;n+=300){
+   let q=scope(records().select(fields));
+   q=options?.trash?q.not("trashed_at","is",null):q.is("trashed_at",null);
+   if(method)q=q.eq("method_name",method);
+   const page=await checked(q.order("updated_at",{ascending:false}).order("id").range(n,n+299));
+   out.push(...page);if(page.length<300)break;
+  }
+  return method?out.map(x=>({...x,calcMode:x.mode==="class"?"class":"one"})):out;
  }
  async function getAssessment(id){
   await requireAssessmentAccount();
-  if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id)))throw Error("Неверный идентификатор");
-  const {data,error}=await client.from("psy_saved_assessments").select("id,title,method_name,snapshot").eq("user_id",user.id).eq("id",id).single();
-  if(error)throw error;return {...data,snapshot:validSnapshot(data.snapshot)};
+  const data=await checked(scope(records().select("id,title,method_name,snapshot,created_at,updated_at"+(team?",revision,class_id":""))).is("trashed_at",null).eq("id",id).single());
+  if(team&&teamClass)revisions.set(id,data.revision);
+  return {...data,snapshot:validSnapshot(data.snapshot)};
  }
- async function deleteAssessment(id){
+ async function setTrash(id,trash,expected){
   await requireAssessmentAccount();
-  const {error}=await client.from("psy_saved_assessments").delete().eq("user_id",user.id).eq("id",id);
-  if(error)throw error;
+  let q=scope(records().update({trashed_at:trash?new Date().toISOString():null})).eq("id",id);
+  if(expected)q=q.eq("updated_at",expected);
+  await checked(q.select("id").maybeSingle());
+  revisions.delete(id);
  }
+ const deleteAssessment=(id,at)=>setTrash(id,true,at);
+ const restoreAssessment=(id,at)=>setTrash(id,false,at);
  function assertDraftRoster(previous,next){
   const key=r=>r?.pupilId?"id:"+r.pupilId:"name:"+String(r?.name||"").trim().toLocaleLowerCase("ru");
   const count=r=>(r?.answers||[]).filter(v=>v!==null&&v!==undefined&&v!=="").length;
@@ -208,46 +237,52 @@
  }
  // Drafts are independent of manually saved assessments. Autosave cannot
  // overwrite or delete a named result, even if the method changes later.
+ function draftTable(){return client.from(team?"psy_team_drafts":"psy_assessment_drafts")}
+ function draftScope(q){return team?scope(q).eq("user_id",user.id):scope(q)}
  async function upsertDraft({methodName,snapshot}){
   await requireAssessmentAccount();
   methodName=String(methodName||"").trim().slice(0,220);
   if(!methodName)throw Error("Не выбрана методика");
   const safe=validSnapshot(snapshot);
-  const owner=user.id,mode=safe.calcMode,table=()=>client.from("psy_assessment_drafts");
-  const prior=await table().select("snapshot,updated_at").eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode).maybeSingle();
+  const owner=user.id,mode=safe.calcMode,table=draftTable;
+  const prior=await draftScope(table().select("snapshot,updated_at")).eq("method_name",methodName).eq("calc_mode",mode).maybeSingle();
   if(prior.error)throw prior.error;
   if(prior.data&&(mode==="class"||prior.data.snapshot?.rows?.some(r=>r.pupilId)||safe.rows.some(r=>r.pupilId)))assertDraftRoster(prior.data.snapshot,safe);
   const updated_at=new Date().toISOString();
   if(prior.data){
-   const write=await table().update({snapshot:safe,updated_at}).eq("user_id",owner).eq("method_name",methodName).eq("calc_mode",mode)
+   const write=await draftScope(table().update({snapshot:safe,updated_at})).eq("method_name",methodName).eq("calc_mode",mode)
     .eq("updated_at",prior.data.updated_at).select("updated_at").maybeSingle();
    if(write.error)throw write.error;
    if(!write.data)throw Error("Черновик изменился в другой вкладке. Автоматическая перезапись остановлена.");
   }else{
-   const write=await table().insert({user_id:owner,method_name:methodName,calc_mode:mode,snapshot:safe,updated_at});
+   const write=await table().insert({...(team?teamTarget():{}),user_id:owner,method_name:methodName,calc_mode:mode,snapshot:safe,updated_at});
    if(write.error)throw write.error;
   }
  }
  async function listDrafts(){
   await requireAssessmentAccount();
-  const {data,error}=await client.from("psy_assessment_drafts")
-   .select("method_name,calc_mode,updated_at").eq("user_id",user.id)
-   .order("updated_at",{ascending:false}).limit(250);
-  if(error)throw error;return data||[];
+  const out=[];
+  for(let n=0;;n+=300){
+   let q=draftScope(draftTable().select("method_name,calc_mode,updated_at"+(team?",class_id":"")))
+    .order("updated_at",{ascending:false}).order("method_name").order("calc_mode");
+   if(team)q=q.order("class_id");
+   const page=await checked(q.range(n,n+299));out.push(...page);
+   if(page.length<300)return out;
+  }
  }
  async function getDraft(methodName,mode){
   await requireAssessmentAccount();
   if(!["one","class"].includes(mode))throw Error("Неверный режим");
-  const {data,error}=await client.from("psy_assessment_drafts")
-   .select("method_name,calc_mode,snapshot,updated_at").eq("user_id",user.id)
+  const {data,error}=await draftScope(draftTable().select("method_name,calc_mode,snapshot,updated_at"))
    .eq("method_name",String(methodName||"")).eq("calc_mode",mode).maybeSingle();
   if(error)throw error;return data?{...data,snapshot:validSnapshot(data.snapshot)}:null;
  }
- async function deleteDraft(methodName,mode){
+ async function deleteDraft(methodName,mode,classId=teamClass){
   await requireAssessmentAccount();
   if(!["one","class"].includes(mode))throw Error("Неверный режим");
-  const {error}=await client.from("psy_assessment_drafts").delete()
-   .eq("user_id",user.id).eq("method_name",String(methodName||"")).eq("calc_mode",mode);
+  let q=draftScope(draftTable().delete());
+  if(team)q=q.eq("class_id",classId);
+  const {error}=await q.eq("method_name",String(methodName||"")).eq("calc_mode",mode);
   if(error)throw error;
  }
 
@@ -301,6 +336,6 @@
   const {error}=await multiTable().delete().eq("user_id",user.id).eq("id",id);
   if(error)throw error;
  }
- window.PSY_CLOUD={ready,saveCollections,saveAssessment,listAssessments,getAssessment,deleteAssessment,
+ window.PSY_CLOUD={ready,team,teamClass,restoreAssessment,requireAssessmentAccount,saveCollections,saveAssessment,listAssessments,getAssessment,deleteAssessment,
   upsertDraft,listDrafts,getDraft,deleteDraft,listMultiWorkspaces,getMultiWorkspace,saveMultiWorkspace,deleteMultiWorkspace,readCollections:readLocal,isReady:()=>!loading,getAccountId:()=>user?.id||identity?.user?.id||originalAccountId||null};
 })();

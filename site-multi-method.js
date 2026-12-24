@@ -2,6 +2,7 @@
 /* Combined examination: only the layout lives here. Answers and calculations
    remain in their original method sessions and private cloud drafts. */
 (function(){
+ if(new URLSearchParams(location.search).has("team"))return;
  const modal=document.getElementById("modal");if(!modal)return;
  const api=()=>window.PSY_MULTI_METHOD_BRIDGE,cloud=()=>window.PSY_CLOUD;
  const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
